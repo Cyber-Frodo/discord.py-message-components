@@ -992,12 +992,15 @@ class Client:
                 # if an error happens during disconnects, disregard it.
                 pass
 
+        # Close the gateway first with 1000: closing the HTTP session first aborted the
+        # websocket (code 1006, "attempting a reconnect" in the log on every close, measured
+        # 2026-12-05) and left Discord with a resumable session instead of a clean logout.
+        if self.ws is not None and self.ws.open:
+            await self.ws.close(code=1000)
+
         await self.http.close()
         if self._auto_update_checker:
             await self._auto_update_checker.close()
-
-        if self.ws is not None and self.ws.open:
-            await self.ws.close(code=1000)
 
         self._ws_connected.clear()
         self._ready.clear()
@@ -1843,7 +1846,9 @@ class Client:
         allow_dm: Optional[:class:`bool`]
             **Deprecated**: Use :attr:`allowed_contexts` instead.
             Indicates whether the command is available in DMs with the app, only for globally-scoped commands.
-            By default, commands are visible.
+            If not passed, it follows :attr:`allowed_contexts` (``True`` if it contains
+            :attr:`~discord.InteractionContextType.bot_dm`); without contexts, commands are visible.
+            Passing it explicitly emits a :class:`DeprecationWarning`.
         allowed_contexts: Optional[List[:class:`~discord.InteractionContextType`]]
             **global commands only**: The contexts in which the command is available.
             By default, commands are available in all contexts.
@@ -2080,7 +2085,7 @@ class Client:
                             description=base_desc or 'No Description',
                             description_localizations=base_desc_localizations,
                             default_member_permissions=default_required_permissions,
-                            allow_dm=allow_dm if allow_dm is not MISSING else True,
+                            allow_dm=allow_dm if allow_dm is not MISSING else None,
                             is_nsfw=is_nsfw if is_nsfw is not MISSING else False,
                             integration_types=allowed_integration_types if allowed_integration_types is not MISSING else None,
                             contexts=allowed_contexts if allowed_contexts is not MISSING else None
@@ -2135,7 +2140,7 @@ class Client:
                         description=_description or 'No Description',
                         description_localizations=description_localizations,
                         default_member_permissions=default_required_permissions,
-                        allow_dm=allow_dm if allow_dm is not MISSING else True,
+                        allow_dm=allow_dm if allow_dm is not MISSING else None,
                         integration_types=allowed_integration_types if allowed_integration_types is not MISSING else None,
                         contexts=allowed_contexts if allowed_contexts is not MISSING else None,
                         is_nsfw=is_nsfw if is_nsfw is not MISSING else False,
@@ -2224,7 +2229,7 @@ class Client:
             name: Optional[str] = None,
             name_localizations: Localizations = Localizations(),
             default_required_permissions: Optional[Permissions] = None,
-            allow_dm: bool = True,
+            allow_dm: Optional[bool] = None,
             allowed_contexts: Optional[List[InteractionContextType]] = MISSING,
             allowed_integration_types: Optional[List[AppIntegrationType]] = MISSING,
             is_nsfw: bool = False,
@@ -2251,7 +2256,9 @@ class Client:
         allow_dm: :class:`bool`
             **Deprecated**: Use :attr:`allowed_contexts` instead.
             Indicates whether the command is available in DMs with the app, only for globally-scoped commands.
-            By default, commands are visible.
+            If not passed, it follows :attr:`allowed_contexts` (``True`` if it contains
+            :attr:`~discord.InteractionContextType.bot_dm`); without contexts, commands are visible.
+            Passing it explicitly emits a :class:`DeprecationWarning`.
         allowed_contexts: Optional[List[:class:`~discord.InteractionContextType`]]
             **global commands only**: The contexts in which the command is available.
             By default, commands are available in all contexts.
@@ -2318,7 +2325,7 @@ class Client:
             name: Optional[str] = None,
             name_localizations: Localizations = Localizations(),
             default_required_permissions: Optional[Permissions] = None,
-            allow_dm: bool = True,
+            allow_dm: Optional[bool] = None,
             allowed_contexts: Optional[List[InteractionContextType]] = MISSING,
             allowed_integration_types: Optional[List[AppIntegrationType]] = MISSING,
             is_nsfw: bool = False,
@@ -2344,7 +2351,9 @@ class Client:
         allow_dm: :class:`bool`
             **Deprecated**: Use :attr:`allowed_contexts` instead.
             Indicates whether the command is available in DMs with the app, only for globally-scoped commands.
-            By default, commands are visible.
+            If not passed, it follows :attr:`allowed_contexts` (``True`` if it contains
+            :attr:`~discord.InteractionContextType.bot_dm`); without contexts, commands are visible.
+            Passing it explicitly emits a :class:`DeprecationWarning`.
         allowed_contexts: Optional[List[:class:`~discord.InteractionContextType`]]
             **global commands only**: The contexts in which the command is available.
             By default, commands are available in all contexts.

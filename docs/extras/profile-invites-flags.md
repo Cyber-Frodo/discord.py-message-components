@@ -13,7 +13,7 @@ the tests in `test_embed_app_flags.py` / `test_profile_invites_options.py`.
 | `file_types` on `ATTACHMENT` options | 2026-08-05 | live (registered, read back, sync compare) |
 | Embed flags and embed media flags | 2026-10-28 | live (`IS_ANIMATED`); `CONTAINS_*` offline |
 | `flags_new` on applications | 2026-05-07 | live (value read; the test app has no bit above 30) |
-| `app_permissions` on resolved channels | 2026-07-16 | offline; interactive scenario prepared |
+| `app_permissions` on resolved channels | 2026-07-16 | live (interactive scenario, a person picked a channel) |
 
 ## Bot guild profile
 
@@ -109,6 +109,7 @@ READY now prefer `flags_new` and fall back to `flags`.
   `contexts=[InteractionContextType.guild]` was sent to Discord as **BOT_DM**.
   Integer values passed directly were not affected.
 
-Not yet proven live: `channel_app_permissions` and `context` on a real
-interaction. Run `py tools/live_test/run.py interaction_permissions_interactive`
-and pick any channel in the select menu.
+Live on 2026-12-05 (`interaction_permissions_interactive`, a person picked a
+channel in a channel select): `context` was `InteractionContextType.guild`,
+`app_permissions` was set, and `channel_app_permissions` held exactly the
+picked channel.

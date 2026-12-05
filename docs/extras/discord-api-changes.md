@@ -49,7 +49,7 @@ plus the upload limit. Priority 2 is open.
 | 2025-09-10 | Bot member profile: `banner`, `avatar`, `bio` via modify current member | **Yes, live 2026-12-05** (bio write-only) — [Profile, invites, flags](profile-invites-flags.md) |
 | 2026-04-20 | **Voice channel status** `PUT /channels/{id}/voice-status`, `SET_VOICE_CHANNEL_STATUS` `1 << 48`, opcode 43, two gateway events | Status and opcode 43 live, start time event offline — [Voice channel status](server-identity-role-colors-voice-status.md) |
 | 2026-06-24 | Edit attachment `description`/`is_spoiler` | Live — [Attachments and audit log](message-metadata-audit.md) |
-| 2026-07-16 | `app_permissions` on resolved channels | **Yes, offline**; interactive live scenario prepared — [Profile, invites, flags](profile-invites-flags.md) |
+| 2026-07-16 | `app_permissions` on resolved channels | **Yes, live 2026-12-05** — [Profile, invites, flags](profile-invites-flags.md) |
 | 2025-12-09 | Get guild role member counts | Live — [Guild queries](server-queries.md) |
 | 2026-03-19 | Search guild messages (needs Message Content) | Hit and deletion live, HTTP 202 offline — [Guild queries](server-queries.md) |
 | 2026-10-30 | Member/role permission endpoints (guild and channel) | Four GET routes live — [Guild queries](server-queries.md) |

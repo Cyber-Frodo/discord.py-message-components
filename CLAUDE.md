@@ -20,6 +20,7 @@ sie veralten mit jedem Commit.
 | Berechtigungen, Rollenstatistik und Nachrichtensuche | `docs/extras/server-queries.md` |
 | Anhangsmetadaten, Nachrichtenakteure und Audit-Log | `docs/extras/message-metadata-audit.md` |
 | Bot-Profil, Einladungsziele, `file_types`, Embed-Flags, Interaktionsrechte | `docs/extras/profile-invites-flags.md` |
+| Befehls-Abgleich beim Start, `allow_dm`, Kontextbefehle, sauberes `close()` | `docs/extras/command-registration.md` |
 | Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
 **Englisch ist alles in `discord/` und `docs/`:** Docstrings, Fehlermeldungen in
@@ -112,6 +113,17 @@ Enum-Werte aus Discord-Tabellen übernimmt: die Tabelle neben den Code legen,
 nicht aus dem Gedächtnis zählen. ELYX und CoC-Bot setzen `contexts` nicht
 (0 Treffer), der CoC-Bot nutzt `allow_dm=False` – dieser Pfad ist unverändert.
 
+### Der Befehls-Abgleich muss Discords **gespeicherte** Form kennen
+
+Discord speichert nicht, was gesendet wurde: Globale Befehle bekommen
+`integration_types: [0]`, Server-Befehle verlieren `contexts` und
+`dm_permission`. Der Vergleich in `ApplicationCommand.__eq__` kannte das nicht –
+bis 05.12.2026 überschrieb der CoC-Bot bei **jedem** stündlichen Neustart alle
+8 globalen Befehle (Journal: „Detected 8 updated/new global application-commands“).
+Wer den Vergleich ändert: vorher mit einem echten Befehl live messen, was
+zurückkommt (`context_commands_roundtrip`), und die Negativtests in
+`test_command_registration.py` grün halten.
+
 ### Discord liefert Listen nicht in Sendereihenfolge
 
 `file_types` an Slash-Optionen kam live einmal als `['.pdf', 'image']`, beim
@@ -141,7 +153,7 @@ unabhängig. Details: `docs/extras/voice-dave.md`.
 2. **Prüfen:** `py -m py_compile $(git ls-files 'discord/*.py')`, dann ein
    Offline-Test gegen die dokumentierte Nutzlast, dann ein Live-Test auf einem
    Test-Server. „Gebaut“ und „belegt“ auf der Fachseite getrennt festhalten.
-   Alle Offline-Tests: `py -m unittest test_embed_app_flags test_profile_invites_options
+   Alle Offline-Tests: `py -m unittest test_command_registration test_embed_app_flags test_profile_invites_options
    test_guild_identity_colors_voice test_guild_queries test_message_metadata
    test_poll_and_forward`, dazu `py test_encryption.py`. Alle automatischen
    Live-Szenarien: `py tools/live_test/run.py`. Cogs beider Bots vor und nach

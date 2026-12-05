@@ -128,6 +128,7 @@ voice support with DAVE.
   extras/server-queries.md
   extras/message-metadata-audit.md
   extras/profile-invites-flags.md
+  extras/command-registration.md
   extras/soundboard.md
   extras/voice-dave.md
   extras/flags-and-enums.md

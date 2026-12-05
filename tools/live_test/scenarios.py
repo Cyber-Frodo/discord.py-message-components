@@ -113,7 +113,8 @@ async def poll_roundtrip(ctx: Ctx) -> Result:
                 and message.reference is not None
                 and message.reference.message_id == sent.id)
 
-    waiter = asyncio.ensure_future(ctx.client.wait_for('message', check=is_result, timeout=20))
+    # Discord's result message took 1.7-20+ s on 2026-12-05; the wait ends as soon as it arrives
+    waiter = asyncio.ensure_future(ctx.client.wait_for('message', check=is_result, timeout=60))
     try:
         voters = await poll.fetch_voters(poll.answers[0].id)
         ended = await poll.end()
@@ -595,6 +596,38 @@ async def attachment_option_file_types(ctx: Ctx) -> Result:
     ok = sorted(opts['datei'].get('file_types') or []) == ['.pdf', 'image'] and 'file_types' not in opts['text'] and same
     return Result('attachment_option_file_types', ok,
                   f'datei.file_types={opts["datei"].get("file_types")}, text keys={plain_keys}, sync sees equal={same}')
+
+
+@scenario('context_commands_roundtrip')
+async def context_commands_roundtrip(ctx: Ctx) -> Result:
+    """Register user, message and slash (contexts=[guild]) commands, parse Discord's copy, compare, delete."""
+    from discord.application_commands import MessageCommand, SlashCommand, UserCommand
+
+    async def func(interaction, *args):
+        pass
+
+    tag = uuid4().hex[:6]
+    guild = discord.InteractionContextType.guild
+    commands = [UserCommand(name=f'Lib-Test User {tag}', func=func),
+                MessageCommand(name=f'Lib-Test Message {tag}', func=func),
+                SlashCommand(name=f'libtestctx{tag}', description='lib live test', func=func, contexts=[guild])]
+    app_id = (await ctx.client.application_info()).id
+    created, lines, ok = [], [], True
+    try:
+        for command in commands:
+            raw = await ctx.client.http.create_application_command(app_id, command.to_dict(), guild_id=ctx.guild.id)
+            created.append(raw['id'])
+            fetched = await ctx.client.http.get_application_commands(app_id, command_id=raw['id'], guild_id=ctx.guild.id)
+            parsed = type(command).from_dict(ctx.client._connection, dict(fetched)) if not isinstance(command, SlashCommand) else None
+            same = command == fetched
+            # guild commands: Discord stores no contexts (measured 2026-12-05), so only the sync compare counts
+            ok &= same and fetched.get('guild_id') is not None
+            lines.append(f'{type(command).__name__}: type={fetched["type"]} contexts={fetched.get("contexts")} '
+                         f'parsed={"yes" if parsed or parsed is None else "no"} sync equal={same}')
+    finally:
+        for command_id in created:
+            await ctx.client.http.delete_application_command(app_id, command_id, guild_id=ctx.guild.id)
+    return Result('context_commands_roundtrip', ok, '; '.join(lines))
 
 
 @scenario('interaction_permissions_interactive', interactive=True)

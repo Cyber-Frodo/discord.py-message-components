@@ -2,7 +2,7 @@
 
 # Module map
 
-All **97 modules** under `discord/`, **67,537 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **97 modules** under `discord/`, **67,561 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -17,14 +17,14 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`abc`](#discordabc) | 1,641 | Abstract base classes shared by channels and users: `Messageable` (send/history/typing), `GuildChannel` (permissions, overwrites, invites), `Connectable` (voice connect). |
 | [`activity`](#discordactivity) | 854 | Presence activities (game, streaming, Spotify, custom status) and `create_activity()`, which turns gateway payloads into the right class. |
 | [`appinfo`](#discordappinfo) | 291 | The bot application's own info (`AppInfo`, from `GET /oauth2/applications/@me`) and its install parameters. |
-| [`application_commands`](#discordapplication_commands) | 2,511 | Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered. |
+| [`application_commands`](#discordapplication_commands) | 2,520 | Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered. |
 | [`asset`](#discordasset) | 488 | CDN assets (avatars, icons, banners, ...): URL building, size/format checks, `read()`/`save()`. Has no `.url` -- use `str(asset)`. |
 | [`audit_logs`](#discordaudit_logs) | 439 | Audit log entries and the before/after diff of each change, transformed into library objects. |
 | [`auto_updater`](#discordauto_updater) | 230 | Opt-in update notice (`Client(auto_check_for_updates=True)`, default off): asks upstream's `api.discord4py.dev` for the latest release of the installed branch and prints a `pip install` hint. Knows nothing about this fork's branches -- leave it off. |
 | [`automod`](#discordautomod) | 820 | AutoMod rules, trigger metadata, actions and the action-execution event payload. `AutoModAction.to_dict()` is broken (see CLAUDE.md). |
 | [`backoff`](#discordbackoff) | 86 | Exponential backoff with jitter for gateway reconnect attempts. |
 | [`channel`](#discordchannel) | 4,199 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
-| [`client`](#discordclient) | 3,409 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
+| [`client`](#discordclient) | 3,418 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
 | [`colour`](#discordcolour) | 269 | `Colour` (alias `Color`) with RGB helpers and Discord's named palette. |
 | [`components`](#discordcomponents) | 2,711 | Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...). |
 | [`context_managers`](#discordcontext_managers) | 67 | `Typing` -- the context manager behind `async with channel.typing()`; re-triggers the typing indicator every 5 s. |
@@ -35,7 +35,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`ext.commands`](#discordextcommands) | 20 | Package entry point of the prefix-command framework; re-exports bot, cogs, converters, checks, cooldowns, errors and help. |
 | [`ext.commands._types`](#discordextcommands_types) | 30 | Internal type aliases for `ext.commands` (check and hook callables). |
 | [`ext.commands.bot`](#discordextcommandsbot) | 1,388 | `Bot` / `AutoShardedBot`: a `Client` plus prefix handling, command invocation, cogs, extensions (`load_extension`), global checks and `add_interaction_listener()` for cog `on_click`/`on_select`. |
-| [`ext.commands.cog`](#discordextcommandscog) | 1,334 | `Cog` and its metaclass: collects commands, listeners, application commands and `custom_id` interaction listeners of a class and injects/ejects them into the bot. |
+| [`ext.commands.cog`](#discordextcommandscog) | 1,340 | `Cog` and its metaclass: collects commands, listeners, application commands and `custom_id` interaction listeners of a class and injects/ejects them into the bot. |
 | [`ext.commands.context`](#discordextcommandscontext) | 340 | `Context` passed to prefix commands: message, author, channel, `send()`, `reply()`, re-invoke. |
 | [`ext.commands.converter`](#discordextcommandsconverter) | 1,060 | Argument converters for prefix commands (member, channel, role, emoji, colour, ...) and `Greedy`. |
 | [`ext.commands.cooldowns`](#discordextcommandscooldowns) | 295 | Cooldowns and max-concurrency limits per user, channel, guild, role, ... |
@@ -189,7 +189,7 @@ The bot application's own info (`AppInfo`, from `GET /oauth2/applications/@me`) 
 
 ### `discord.application_commands`
 
-`discord/application_commands.py` · 2,511 lines
+`discord/application_commands.py` · 2,520 lines
 
 Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered.
 
@@ -318,7 +318,7 @@ All channel types: text, thread, voice, stage, category, DM, group DM, forum (wi
 
 ### `discord.client`
 
-`discord/client.py` · 3,409 lines
+`discord/client.py` · 3,418 lines
 
 The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods.
 
@@ -569,7 +569,7 @@ Functions: `when_mentioned()`, `when_mentioned_or()`
 
 ### `discord.ext.commands.cog`
 
-`discord/ext/commands/cog.py` · 1,334 lines
+`discord/ext/commands/cog.py` · 1,340 lines
 
 `Cog` and its metaclass: collects commands, listeners, application commands and `custom_id` interaction listeners of a class and injects/ejects them into the bot.
 

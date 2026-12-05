@@ -330,12 +330,20 @@ class ApplicationCommand:
                 category=DeprecationWarning
             )
 
-        self.allow_dm = ad or (InteractionContextType.bot_dm in self.contexts)
-        self.name_localizations: Localizations = kwargs.get('name_localizations', Localizations())
-        self.description_localizations: Localizations = kwargs.get('description_localizations', Localizations())
+        # None = not passed: derive it from contexts, or allow DMs as before when there are none
+        if ad is None:
+            ad = (InteractionContextType.bot_dm in self.contexts) if self.contexts else True
+        self.allow_dm = ad
+        self.name_localizations: Localizations = kwargs.get('name_localizations') or Localizations()
+        self.description_localizations: Localizations = kwargs.get('description_localizations') or Localizations()
 
     def __getitem__(self, item) -> Any:
         return getattr(self, item)
+
+    def _set_allow_dm(self, value: bool):
+        """Set ``allow_dm`` from an API payload without the deprecation warning; returns ``self``."""
+        self.allow_dm = value
+        return self
 
     @property
     def _state(self):
@@ -426,22 +434,23 @@ class ApplicationCommand:
             else:
                 options = []
             dmp = str(self.default_member_permissions.value) if self.default_member_permissions else None
+            # Measured 2026-12-05: Discord stores neither contexts nor dm_permission for guild commands
+            # (both come back missing/null), and fills integration_types with [0] for global commands
+            # registered without them. Before, every global command compared unequal and was
+            # bulk-overwritten on each start; a guild command with contexts raised TypeError here.
+            guild_scoped = other.get('guild_id') is not None
+            own_contexts = {ctx.value for ctx in self.contexts}
+            own_types = {it.value for it in self.integration_types} if self.integration_types else None
+            other_types = set(other.get('integration_types') or [])
             return (
                     int(self.type) == other.get('type') and self.name == other.get('name', None)
                     and self.name_localizations.to_dict() == other.get('name_localizations', None)
                     and getattr(self, 'description', '') == other.get('description', '')
                     and self.description_localizations.to_dict() == other.get('description_localizations', None)
                     and dmp == other.get('default_member_permissions', None)
-                    and self.allow_dm == other.get('dm_permission', True)
-                    and (
-                        not any((_other_ctxs := other.get('contexts'), self.contexts))
-                        or not {ctx.value for ctx in self.contexts}.symmetric_difference(_other_ctxs)
-                    )
-                    and (
-                        not any((_other_itg_tps := other.get('integration_types', set()), self.integration_types))
-                        or not {itg_type.value for itg_type in (self.integration_types or set())}
-                        .symmetric_difference(_other_itg_tps)
-                    )
+                    and (guild_scoped or self.allow_dm == other.get('dm_permission', True))
+                    and (guild_scoped or own_contexts == set(other.get('contexts') or []))
+                    and (other_types == own_types if own_types is not None else other_types <= {0})
                     and check_options(options, other.get('options', []))
             )
         return False
@@ -1403,7 +1412,7 @@ class SlashCommand(ApplicationCommand):
             name_localizations: Optional[Localizations] = Localizations(),
             description_localizations: Optional[Localizations] = Localizations(),
             default_member_permissions: Optional[Union[Permissions, int]] = None,
-            allow_dm: Optional[bool] = True,
+            allow_dm: Optional[bool] = None,
             integration_types: Optional[Set[AppIntegrationType]] = None,
             contexts: Set[InteractionContextType] = set(),
             is_nsfw: bool = False,
@@ -1885,7 +1894,7 @@ class UserCommand(ApplicationCommand):
             name: str,
             name_localizations: Optional[Localizations] = None,
             default_member_permissions: Optional[Union[Permissions, int]] = None,
-            allow_dm: Optional[bool] = True,
+            allow_dm: Optional[bool] = None,
             integration_types: Optional[Set[AppIntegrationType]] = None,
             contexts: Set[InteractionContextType] = set(),
             **kwargs
@@ -1901,23 +1910,23 @@ class UserCommand(ApplicationCommand):
     def from_dict(cls, state, data):
         dmp = data.pop('default_member_permissions', None)
         data.pop('type')
+        # pop, not get: **data is passed on below and must not repeat these keys
         integration_types: Optional[Set[AppIntegrationType]] = {
             try_enum(AppIntegrationType, it) for it in i_types
-        } if (i_types := data.get('integration_types')) else None
+        } if (i_types := data.pop('integration_types', None)) else None
         contexts: Set[InteractionContextType] = {
-            try_enum(InteractionContextType, ct) for ct in (data.get('contexts', []) or [])
+            try_enum(InteractionContextType, ct) for ct in (data.pop('contexts', []) or [])
         }
         allow_dm = data.pop('dm_permission', (InteractionContextType.bot_dm in contexts))
         return cls(
             name=data.pop('name'),
-            name_localizations=Localizations.from_dict(data.get('name_localizations', {})),
+            name_localizations=Localizations.from_dict(data.pop('name_localizations', None) or {}),
             default_member_permissions=Permissions(int(dmp)) if dmp else None,
-            allow_dm=allow_dm,
             integration_types=integration_types,
             contexts=contexts,
             state=state,
             **data
-        )._fill_data(data)
+        )._fill_data(data)._set_allow_dm(allow_dm)
 
     async def _parse_arguments(self, interaction: ApplicationCommandInteraction):
         await self.invoke(interaction, interaction.target)
@@ -1948,7 +1957,7 @@ class MessageCommand(ApplicationCommand):
             name: str,
             name_localizations: Optional[Localizations] = Localizations(),
             default_member_permissions: Optional[Union[Permissions, int]] = None,
-            allow_dm: Optional[bool] = True,
+            allow_dm: Optional[bool] = None,
             integration_types: Optional[Set[AppIntegrationType]] = None,
             contexts: Set[InteractionContextType] = set(),
             **kwargs
@@ -1956,7 +1965,7 @@ class MessageCommand(ApplicationCommand):
         if 32 < len(name) < 1:
             raise ValueError('The name of the Message-Command has to be 1-32 characters long, got %s.' % len(name))
         super().__init__(3, name=name, name_localizations=name_localizations,
-                         default_member_permissions=default_member_permissions, allow_dm=allow_dm, integration_types=inntegration_types,
+                         default_member_permissions=default_member_permissions, allow_dm=allow_dm, integration_types=integration_types,
                          contexts=contexts, **kwargs
                          )
 
@@ -1964,23 +1973,23 @@ class MessageCommand(ApplicationCommand):
     def from_dict(cls, state, data):
         dmp = data.pop('default_member_permissions', None)
         data.pop('type')
+        # pop, not get: **data is passed on below and must not repeat these keys
         integration_types: Optional[Set[AppIntegrationType]] = {
             try_enum(AppIntegrationType, it) for it in i_types
-        } if (i_types := data.get('integration_types')) else None
+        } if (i_types := data.pop('integration_types', None)) else None
         contexts: Set[InteractionContextType] = {
-            try_enum(InteractionContextType, ct) for ct in (data.get('contexts', []) or [])
+            try_enum(InteractionContextType, ct) for ct in (data.pop('contexts', []) or [])
         }
         allow_dm = data.pop('dm_permission', (InteractionContextType.bot_dm in contexts))
         return cls(
             name=data.pop('name'),
-            name_localizations=Localizations.from_dict(data.pop('name_localizations', {})),
+            name_localizations=Localizations.from_dict(data.pop('name_localizations', None) or {}),
             default_member_permissions=Permissions(int(dmp)) if dmp else None,
-            allow_dm=allow_dm,
             integration_types=integration_types,
             contexts=contexts,
             state=state,
             **data
-        )._fill_data(data)
+        )._fill_data(data)._set_allow_dm(allow_dm)
 
     async def _parse_arguments(self, interaction: ApplicationCommandInteraction):
         await self.invoke(interaction, interaction.target)

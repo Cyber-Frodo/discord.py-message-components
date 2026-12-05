@@ -167,8 +167,17 @@ class Permissions(BaseFlags):
     def all(cls):
         """A factory method that creates a :class:`Permissions` with all
         permissions set to ``True``.
+
+        .. versionchanged:: 2.0
+            Built from every defined permission instead of a fixed bit mask.
+            The mask ended at bit 46, so :attr:`set_voice_channel_status`,
+            :attr:`send_polls`, :attr:`use_external_apps` and every later
+            permission were silently missing.
         """
-        return cls(0b11111111111111111111111111111111111111111111111)
+        value = 0
+        for flag in cls.VALID_FLAGS.values():
+            value |= flag
+        return cls(value)
 
     @classmethod
     def all_channel(cls):
@@ -193,7 +202,8 @@ class Permissions(BaseFlags):
             Added :attr:`start_embedded_activities`, :attr:`moderate_members`, :attr:`manage_events`, :attr:`create_private_threads`,
             :attr:`create_puplic_threads`, :attr:`manage_threads`, :attr:`send_messages_in_threads`, :attr:`request_to_speak` and :attr:`use_external_stickers`
         """
-        return cls(0b11111111110110011111101111111111101010001)
+        # pin_messages and bypass_slowmode (bits 51, 52) are channel permissions too.
+        return cls(0b11111111110110011111101111111111101010001 | 1 << 51 | 1 << 52)
 
     @classmethod
     def general(cls):
@@ -236,7 +246,8 @@ class Permissions(BaseFlags):
             Added :attr:`send_voice_messages`, :attr:`manage_threads`, :attr:`create_public_threads`,
             :attr:`create_private_threads`, :attr:`send_messages_in_threads` and :attr:`use_external_stickers` permission.
         """
-        return cls(0b10000000111110010000000000001111111100001000000)
+        # pin_messages and bypass_slowmode (bits 51, 52) sit in Discord's "Text" section.
+        return cls(0b10000000111110010000000000001111111100001000000 | 1 << 51 | 1 << 52)
 
     @classmethod
     def voice(cls):
@@ -405,7 +416,10 @@ class Permissions(BaseFlags):
 
     @flag_value
     def manage_messages(self):
-        """:class:`bool`: Returns ``True`` if a user can delete or pin messages in a text channel.
+        """:class:`bool`: Returns ``True`` if a user can delete messages of other users in a text channel.
+
+        .. versionchanged:: 2.0
+            Since 2026-02-23 this no longer allows pinning -- that is :attr:`pin_messages`.
 
         .. note::
 
@@ -726,6 +740,26 @@ class Permissions(BaseFlags):
 
         .. versionadded:: 2.0"""
         return 1 << 50
+
+    @flag_value
+    def pin_messages(self):
+        """:class:`bool`: Returns ``True`` if a user can pin and unpin messages.
+
+        Split from :attr:`manage_messages` by Discord; enforced since 2026-02-23.
+
+        .. versionadded:: 2.0"""
+        return 1 << 51
+
+    @flag_value
+    def bypass_slowmode(self):
+        """:class:`bool`: Returns ``True`` if a user is not affected by slowmode.
+
+        Split from :attr:`manage_messages`, :attr:`manage_channels` and
+        :attr:`manage_threads`; enforced for users since 2026-02-23. Bots are
+        never affected by slowmode.
+
+        .. versionadded:: 2.0"""
+        return 1 << 52
 
 
 def augment_from_permissions(cls):

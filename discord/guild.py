@@ -384,10 +384,12 @@ class Guild(Hashable):
                  'premium_progress_bar_enabled', '_welcome_screen',
                  'stickers', '_automod_rules', 'invites_disabled_until', 'dms_disabled_until',)
 
+    # filesize: Discord raised the default upload limit to 20 MiB on 2026-09-03
+    # (10 MiB before, 8 MiB in this table until 2026-12-05). Tiers 2/3 unchanged.
     _PREMIUM_GUILD_LIMITS = {
-        None: _GuildLimit(emoji=50, sticker=5, bitrate=96e3, filesize=8388608),
-        0: _GuildLimit(emoji=50, sticker=5, bitrate=96e3, filesize=8388608),
-        1: _GuildLimit(emoji=100, sticker=15, bitrate=128e3, filesize=8388608),
+        None: _GuildLimit(emoji=50, sticker=5, bitrate=96e3, filesize=20971520),
+        0: _GuildLimit(emoji=50, sticker=5, bitrate=96e3, filesize=20971520),
+        1: _GuildLimit(emoji=100, sticker=15, bitrate=128e3, filesize=20971520),
         2: _GuildLimit(emoji=150, sticker=30, bitrate=256e3, filesize=52428800),
         3: _GuildLimit(emoji=250, sticker=60, bitrate=384e3, filesize=104857600),
     }

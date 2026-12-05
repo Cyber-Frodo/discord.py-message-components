@@ -543,6 +543,20 @@ class ConnectionState:
         self.call_handlers('resumed')
         self.dispatch('resumed')
 
+    def parse_rate_limited(self, data):
+        # Since 2025-08-14 Discord rate-limits gateway opcode 8 (request guild
+        # members with limit 0 and an empty query: 1 per guild per 30 s) and
+        # answers with this event instead of member chunks. Before, it was
+        # dropped as "Unknown event". The matching chunk request is NOT
+        # resolved here -- it keeps waiting as before; this only makes the
+        # cause visible. Payload: {'opcode', 'retry_after', 'meta': {...}}.
+        meta = data.get('meta') or {}
+        log.warning(
+            'Gateway rate limit for opcode %s (guild %s), retry after %.1f s.',
+            data.get('opcode'), meta.get('guild_id'), float(data.get('retry_after', 0))
+        )
+        self.dispatch('gateway_rate_limited', data.get('opcode'), float(data.get('retry_after', 0)), meta)
+
     def parse_entitlement_create(self, data):
         entitlement = Entitlement(data, self)
         self.dispatch('entitlement_create', entitlement)
@@ -1363,38 +1377,55 @@ class ConnectionState:
         else:
             log.debug('GUILD_INTEGRATIONS_UPDATE referencing an unknown guild ID: %s. Discarding.', data['guild_id'])
 
-    # def parse_soundboard_sounds(self, data):
-    #     guild = self._get_guild(int(data['guild_id']))
-    #     soundboard_sounds = data["soundboard_sounds"]
-    #
-    #     if guild is not None:
-    #         self.dispatch('soundboard_sounds', soundboard_sounds, guild)
-    #     else:
-    #         log.debug('SOUNDBOARD_SOUNDS referencing an unknown guild ID: %s. Discarding.', data['guild_id'])
+    # Soundboard parsers. Two fixes on 2026-12-05:
+    # 1. GUILD_SOUNDBOARD_SOUNDS_UPDATE and SOUNDBOARD_SOUNDS carry
+    #    {'guild_id', 'soundboard_sounds': [...]}, not a single sound. Building
+    #    one SoundboardSound from that wrapper raised KeyError('name') inside
+    #    the gateway parser -- and Client.connect() does not catch KeyError,
+    #    so the whole client stopped.
+    # 2. SoundboardSound reads guild.id in its constructor, so it must only be
+    #    built AFTER the unknown-guild check, not before it.
+    def _soundboard_sound_list(self, data, event_name):
+        """Turn a ``{'guild_id', 'soundboard_sounds'}`` payload into sounds.
+
+        :param data: Gateway payload of ``SOUNDBOARD_SOUNDS`` or
+            ``GUILD_SOUNDBOARD_SOUNDS_UPDATE``.
+        :param event_name: Gateway event name, only used for the log line.
+        :returns: ``(guild, [SoundboardSound, ...])`` or ``(None, [])`` if the
+            guild is not cached.
+        """
+        guild = self._get_guild(int(data['guild_id']))
+        if guild is None:
+            log.debug('%s referencing an unknown guild ID: %s. Discarding.', event_name, data['guild_id'])
+            return None, []
+        sounds = [SoundboardSound(guild=guild, data=d, state=self) for d in data.get('soundboard_sounds', [])]
+        return guild, sounds
+
+    def parse_soundboard_sounds(self, data):
+        # Answer to gateway opcode 31 (DiscordWebSocket.request_soundboard_sounds).
+        guild, sounds = self._soundboard_sound_list(data, 'SOUNDBOARD_SOUNDS')
+        if guild is not None:
+            self.dispatch('soundboard_sounds', sounds, guild)
 
     def parse_guild_soundboard_sounds_update(self, data):
-        guild = self._get_guild(int(data['guild_id']))
-        sound = SoundboardSound(guild=guild, data=data, state=self)
-
+        guild, sounds = self._soundboard_sound_list(data, 'GUILD_SOUNDBOARD_SOUNDS_UPDATE')
         if guild is not None:
-            self.dispatch('soundboard_sounds_update', sound, guild)
-        else:
-            log.debug('GUILD_SOUNDBOARD_SOUNDS_UPDATE referencing an unknown guild ID: %s. Discarding.', data['guild_id'])
+            self.dispatch('soundboard_sounds_update', sounds, guild)
 
     def parse_guild_soundboard_sound_create(self, data):
         guild = self._get_guild(int(data['guild_id']))
-        sound = SoundboardSound(guild=guild, data=data, state=self)
 
         if guild is not None:
+            sound = SoundboardSound(guild=guild, data=data, state=self)
             self.dispatch('soundboard_create', sound, guild)
         else:
             log.debug('GUILD_SOUNDBOARD_SOUND_CREATE referencing an unknown guild ID: %s. Discarding.', data['guild_id'])
 
     def parse_guild_soundboard_sound_update(self, data):
         guild = self._get_guild(int(data['guild_id']))
-        sound = SoundboardSound(guild=guild, data=data, state=self)
 
         if guild is not None:
+            sound = SoundboardSound(guild=guild, data=data, state=self)
             self.dispatch('soundboard_update', sound, guild)
         else:
             log.debug('GUILD_SOUNDBOARD_SOUND_UPDATE referencing an unknown guild ID: %s. Discarding.', data['guild_id'])

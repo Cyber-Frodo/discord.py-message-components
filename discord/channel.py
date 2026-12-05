@@ -165,7 +165,7 @@ class TextChannel(abc.Messageable, abc.GuildChannel, Hashable):
 
     __slots__ = ('name', 'id', 'guild', 'topic', 'icon_emoji', '_state', '__deleted', 'nsfw',
                  'category_id', 'position', 'slowmode_delay', '_overwrites',
-                 '_type', 'last_message_id', '_threads', 'default_auto_archive_duration')
+                 '_type', 'last_message_id', '_threads', 'default_auto_archive_duration', 'flags')
 
     if TYPE_CHECKING:
         _state: ConnectionState
@@ -209,6 +209,8 @@ class TextChannel(abc.Messageable, abc.GuildChannel, Hashable):
     def _update(self, guild, data):
         self.guild = guild
         self.name = data['name']
+        # Channel flags; since 2026-11-16 ChannelFlags.obfuscated marks channels the bot cannot see.
+        self.flags: ChannelFlags = ChannelFlags._from_value(data.get('flags', 0))
         self.category_id = utils._get_as_snowflake(data, 'parent_id')
         self.topic = data.get('topic')
         self.position = data['position']
@@ -1587,7 +1589,7 @@ class VocalGuildChannel(abc.Connectable, abc.GuildChannel, abc.Messageable):
     __slots__ = ('name', 'id', 'guild', 'bitrate', 'user_limit', 'icon_emoji',
                  '_state', 'position', '_overwrites', 'category_id',
                  'rtc_region', 'slowmode_delay', 'last_message_id',
-                 'nsfw', 'video_quality_mode')
+                 'nsfw', 'video_quality_mode', 'flags')
 
     if TYPE_CHECKING:
         id: int
@@ -1624,6 +1626,8 @@ class VocalGuildChannel(abc.Connectable, abc.GuildChannel, abc.Messageable):
     def _update(self, guild: Guild, data: Union[VoiceChannelData, StageChannelData]) -> None:
         self.guild = guild
         self.name = data['name']
+        # Channel flags; since 2026-11-16 ChannelFlags.obfuscated marks channels the bot cannot see.
+        self.flags: ChannelFlags = ChannelFlags._from_value(data.get('flags', 0))
         rtc_region = data.get('rtc_region')
         if rtc_region:
             self.rtc_region = try_enum(VoiceRegion, rtc_region)
@@ -2472,7 +2476,7 @@ class CategoryChannel(abc.GuildChannel, Hashable):
         top category is position 0.
     """
 
-    __slots__ = ('name', 'id', 'guild', 'nsfw', '_state', 'position', '_overwrites', 'category_id')
+    __slots__ = ('name', 'id', 'guild', 'nsfw', '_state', 'position', '_overwrites', 'category_id', 'flags')
 
     def __init__(self, *, state, guild, data):
         self._state = state
@@ -2485,6 +2489,8 @@ class CategoryChannel(abc.GuildChannel, Hashable):
     def _update(self, guild, data):
         self.guild = guild
         self.name = data['name']
+        # Channel flags; since 2026-11-16 ChannelFlags.obfuscated marks channels the bot cannot see.
+        self.flags: ChannelFlags = ChannelFlags._from_value(data.get('flags', 0))
         self.category_id = utils._get_as_snowflake(data, 'parent_id')
         self.nsfw = data.get('nsfw', False)
         self.position = data['position']

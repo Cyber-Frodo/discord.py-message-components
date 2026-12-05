@@ -1407,8 +1407,18 @@ class Messageable:
 
         channel = await self._get_channel()
         state = self._state
-        data = await state.http.pins_from(channel.id)
-        return [state.create_message(channel=channel, data=m) for m in data]
+        messages = []
+        before = None
+        # The pin endpoint is paginated since 2025-06-25 (50 per page). Walk all
+        # pages so this method keeps returning *all* pins, as documented.
+        while True:
+            data = await state.http.pins_from(channel.id, before=before)
+            items = data['items']
+            messages.extend(state.create_message(channel=channel, data=item['message']) for item in items)
+            if not data.get('has_more') or not items:
+                break
+            before = items[-1]['pinned_at']
+        return messages
 
     def history(
             self,

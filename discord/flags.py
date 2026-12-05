@@ -319,6 +319,19 @@ class ChannelFlags(BaseFlags):
     """
         return 1 << 15
 
+    @flag_value
+    def obfuscated(self):
+        """:class:`bool`: Returns ``True`` if the channel is hidden from the bot.
+
+        Since 2026-11-16 Discord sends channels the bot cannot ``VIEW_CHANNEL``
+        over the gateway anyway, but with the name ``___hidden___``, this flag
+        and a single overwrite denying ``VIEW_CHANNEL`` for ``@everyone``.
+        ``GET /guilds/{id}/channels`` omits them. Filter on this flag wherever
+        channels from the cache are shown to users (e.g. channel pickers).
+
+        .. versionadded:: 2.0"""
+        return 1 << 17
+
 
 @fill_with_flags()
 class MessageFlags(BaseFlags):

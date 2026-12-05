@@ -892,7 +892,9 @@ class HTTPClient:
         return self.request(
             Route(
                 'PUT',
-                '/channels/{channel_id}/pins/{message_id}',
+                # Paginated pin routes since 2025-06-25; the old
+                # /channels/{id}/pins/... ones are deprecated by Discord.
+                '/channels/{channel_id}/messages/pins/{message_id}',
                 channel_id=channel_id,
                 message_id=message_id
             ),
@@ -903,15 +905,27 @@ class HTTPClient:
         return self.request(
             Route(
                 'DELETE',
-                '/channels/{channel_id}/pins/{message_id}',
+                '/channels/{channel_id}/messages/pins/{message_id}',
                 channel_id=channel_id,
                 message_id=message_id
             ),
             reason=reason
         )
 
-    def pins_from(self, channel_id):
-        return self.request(Route('GET', '/channels/{channel_id}/pins', channel_id=channel_id))
+    def pins_from(self, channel_id, *, before=None, limit=50):
+        """One page of pinned messages (``GET /channels/{id}/messages/pins``).
+
+        Response (checked live on 2026-12-05):
+        ``{'items': [{'message': {...}, 'pinned_at': 'ISO8601'}], 'has_more': bool}``.
+        ``before`` is a ``pinned_at`` timestamp, ``limit`` 1-50.
+        """
+        params = {'limit': limit}
+        if before is not None:
+            params['before'] = before
+        return self.request(
+            Route('GET', '/channels/{channel_id}/messages/pins', channel_id=channel_id),
+            params=params
+        )
 
     # Thread management
     def create_thread(

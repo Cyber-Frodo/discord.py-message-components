@@ -1688,7 +1688,13 @@ class ActionRow(Generic[T]):
         :class:`~discord.ActionRow`
             The updated instance
         """
-        self.components.extend(*components)
+        # Was `self.components.extend(*components)` since 2022 (upstream):
+        # one component -> "not iterable", two -> "extend() takes exactly one
+        # argument". Only a single list happened to work, so that form stays
+        # accepted for backwards compatibility.
+        if len(components) == 1 and isinstance(components[0], (list, tuple)):
+            components = tuple(components[0])
+        self.components.extend(components)
         return self
 
     def disable_all_components(self: Self) -> Self:

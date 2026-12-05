@@ -634,11 +634,11 @@ class ConnectionState:
             self.dispatch('raw_message_edit', raw)
 
     def parse_message_poll_vote_add(self, data) -> None:
-        """Reicht eine hinzugefügte Stimme ohne Abhängigkeit vom Cache weiter."""
+        """Dispatches an added vote without depending on the cache."""
         self.dispatch('raw_poll_vote_add', RawPollVoteActionEvent(data))
 
     def parse_message_poll_vote_remove(self, data) -> None:
-        """Reicht eine entfernte Stimme ohne Abhängigkeit vom Cache weiter."""
+        """Dispatches a removed vote without depending on the cache."""
         self.dispatch('raw_poll_vote_remove', RawPollVoteActionEvent(data))
 
     def parse_interaction_create(self, data):
@@ -1041,7 +1041,7 @@ class ConnectionState:
             log.debug('CHANNEL_UPDATE referencing an unknown guild ID: %s. Discarding.', guild_id)
 
     def parse_channel_info(self, data: gw.ChannelInfoEvent) -> None:
-        """Übernimmt mitgelieferte flüchtige Felder und meldet die Gateway-Antwort."""
+        """Takes over the volatile fields that were sent along and dispatches the gateway answer."""
         guild_id = int(data['guild_id'])
         guild = self._get_guild(guild_id)
         entries = data['channels']
@@ -1056,17 +1056,17 @@ class ConnectionState:
         self.dispatch('channel_info', guild_id, entries)
 
     def parse_voice_channel_status_update(self, data: gw.VoiceChannelStatusUpdateEvent) -> None:
-        """Aktualisiert den Status des gecachten Sprachkanals; unbekannte Kanäle bleiben unberührt."""
+        """Updates the status of the cached voice channel; unknown channels are left alone."""
         guild = self._get_guild(int(data['guild_id']))
         channel = guild.get_channel(int(data['id'])) if guild is not None else None
         if isinstance(channel, VoiceChannel):
             before = channel.status
-            # Discord meldet nach PUT mit null einen leeren String.
+            # After a PUT with null, Discord reports an empty string.
             channel._status = data['status'] or None
             self.dispatch('voice_channel_status_update', channel, before, channel.status)
 
     def parse_voice_channel_start_time_update(self, data: gw.VoiceChannelStartTimeUpdateEvent) -> None:
-        """Aktualisiert den Sitzungsbeginn eines gecachten Sprachkanals."""
+        """Updates the session start time of a cached voice channel."""
         guild = self._get_guild(int(data['guild_id']))
         channel = guild.get_channel(int(data['id'])) if guild is not None else None
         if isinstance(channel, VoiceChannel):

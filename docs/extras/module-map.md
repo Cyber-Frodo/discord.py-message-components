@@ -73,12 +73,12 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`partial_emoji`](#discordpartial_emoji) | 242 | `PartialEmoji` -- unicode or custom emoji as used in reactions, buttons and selects. |
 | [`permissions`](#discordpermissions) | 965 | `Permissions` (bit flags with named properties) and `PermissionOverwrite` for channel overwrites. |
 | [`player`](#discordplayer) | 716 | Audio sources (PCM, FFmpeg PCM/Opus, volume transformer) and `AudioPlayer`, the thread that sends 20 ms frames. |
-| [`poll`](#discordpoll) | 177 | Umfrageentwürfe, Antwortmodelle, Ergebnisse und REST-Zugriff auf Stimmen und Umfrageende. |
+| [`poll`](#discordpoll) | 177 | Poll drafts, answer models, results and REST access to voters and ending a poll. |
 | [`raw_models`](#discordraw_models) | 315 | Payload objects for `on_raw_*` events that fire even when the message is not cached. |
 | [`reaction`](#discordreaction) | 231 | `Reaction` on a message: emoji, count, `users()` iterator, remove/clear. |
 | [`role`](#discordrole) | 467 | `Role` and `RoleTags` (bot/integration/premium-subscriber roles). |
 | [`scheduled_event`](#discordscheduled_event) | 418 | `GuildScheduledEvent`: create/edit/start/end, interested users. |
-| [`search`](#discordsearch) | 123 | Filter, Trefferseiten und Indexierungsantworten der serverweiten Nachrichtensuche. |
+| [`search`](#discordsearch) | 123 | Filters, result pages and indexing answers of the guild-wide message search. |
 | [`shard`](#discordshard) | 544 | `AutoShardedClient`: runs several gateway shards in one process and multiplexes their events. |
 | [`sink`](#discordsink) | 278 | Voice receive: `RawData` splits an RTP packet (CSRC list, header-extension preamble), `Sink` writes decoded audio to files, `Filters` limits what is recorded. |
 | [`soundboard`](#discordsoundboard) | 245 | `SoundboardSound` plus trimming/encoding of uploaded sounds (pydub, imported softly). |
@@ -455,7 +455,7 @@ Every enum of the API (channel types, component types, button styles, interactio
 | `Locale` | `Enum` | -- |
 | `AutoArchiveDuration` | `Enum` | -- |
 | `MessageType` | `Enum` | -- |
-| `MessageReferenceType` | `Enum` | Unterscheidet eine herkömmliche Referenz von einer Weiterleitung. |
+| `MessageReferenceType` | `Enum` | Distinguishes an ordinary reference (reply) from a forward. |
 | `ReactionType` | `Enum` | -- |
 | `VoiceRegion` | `Enum` | -- |
 | `VideoQualityMode` | `Enum` | -- |
@@ -796,7 +796,7 @@ Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`)
 | `EmbedFlags` | `BaseFlags` | Wraps up the flags Discord sets on an `Embed` (read-only). |
 | `InviteFlags` | `BaseFlags` | Wraps up the guild invite flags of an `Invite`. |
 | `EmbedMediaFlags` | `BaseFlags` | Wraps up the flags Discord sets on an embed's image or video (read-only). |
-| `AttachmentFlags` | `BaseFlags` | Flags der Discord-Anhänge; eine leere Maske ist kein Scan-Entwarnungssignal. |
+| `AttachmentFlags` | `BaseFlags` | Flags of an attachment; an empty mask is not a content-scan all-clear. |
 | `PublicUserFlags` | `BaseFlags` | Wraps up the Discord User Public flags. |
 | `GuildMemberFlags` | `BaseFlags` | Wraps up the Discord Guild Member flags. |
 | `Intents` | `BaseFlags` | Wraps up a Discord gateway intent flag. |
@@ -987,12 +987,12 @@ Functions: `flatten_user()`
 
 | Class | Bases | Summary |
 | --- | --- | --- |
-| `AttachmentEdit` | -- | PATCH-Daten für einen bereits hochgeladenen Anhang. |
+| `AttachmentEdit` | -- | Metadata changes (PATCH) for an attachment that was already uploaded. |
 | `Attachment` | `Hashable` | Represents an attachment from Discord. |
 | `MessageInteraction` | -- | Represents the `~Message.interaction` object of a message that is a response to an interaction without an existing message. |
 | `RoleSubscriptionInfo` | -- | Represents a message's role subscription information. |
 | `DeletedReferencedMessage` | -- | A special sentinel type that denotes whether the |
-| `MessageSnapshot` | -- | Die von Discord gespeicherte Momentaufnahme; sie enthält keinen Autor. |
+| `MessageSnapshot` | -- | The snapshot Discord stored of a forwarded message; it has no author. |
 | `MessageReference` | -- | Represents a reference to a `Message`. |
 | `Message` | `Hashable`, `Generic[_MCH]` | Represents a message from Discord. |
 | `PartialMessage` | `Hashable`, `Generic[_MCH]` | Represents a partial message to aid with working messages when only |
@@ -1291,14 +1291,14 @@ Audio sources (PCM, FFmpeg PCM/Opus, volume transformer) and `AudioPlayer`, the 
 
 `discord/poll.py` · 177 lines
 
-Umfrageentwürfe, Antwortmodelle, Ergebnisse und REST-Zugriff auf Stimmen und Umfrageende.
+Poll drafts, answer models, results and REST access to voters and ending a poll.
 
 | Class | Bases | Summary |
 | --- | --- | --- |
-| `PollAnswer` | -- | Antwort mit optionalem Emoji; die ID wird erst von Discord vergeben. |
-| `PollAnswerCount` | -- | Stimmenzahl einer Antwort und eigene Stimmabgabe laut Discord. |
-| `PollResults` | -- | Von Discord gemeldeter Zwischenstand oder abgeschlossene Auszählung. |
-| `Poll` | -- | Erstellt einen Umfrageentwurf mit Frage, Dauer in Stunden und Mehrfachauswahl. |
+| `PollAnswer` | -- | An answer with an optional emoji; Discord assigns the ID when the poll is sent. |
+| `PollAnswerCount` | -- | Vote count of an answer and whether the bot voted for it, as reported by Discord. |
+| `PollResults` | -- | Interim or final vote counts as reported by Discord. |
+| `Poll` | -- | Creates a poll draft with a question, a duration in hours and optional multiselect. |
 
 - **Imports:** `discord`, `emoji`, `partial_emoji`, `utils`
 - **Type only:** `message`, `types.message`, `user`
@@ -1312,7 +1312,7 @@ Payload objects for `on_raw_*` events that fire even when the message is not cac
 
 | Class | Bases | Summary |
 | --- | --- | --- |
-| `RawPollVoteActionEvent` | `_RawReprMixin` | IDs einer hinzugefügten oder entfernten Umfragestimme; in DMs fehlt die Guild-ID. |
+| `RawPollVoteActionEvent` | `_RawReprMixin` | IDs of an added or removed poll vote; ``guild_id`` is ``None`` in DMs. |
 | `RawMessageDeleteEvent` | `_RawReprMixin` | Represents the event payload for a `on_raw_message_delete` event. |
 | `RawBulkMessageDeleteEvent` | `_RawReprMixin` | Represents the event payload for a `on_raw_bulk_message_delete` event. |
 | `RawMessageUpdateEvent` | `_RawReprMixin` | Represents the payload for a `on_raw_message_edit` event. |
@@ -1347,7 +1347,7 @@ Payload objects for `on_raw_*` events that fire even when the message is not cac
 
 | Class | Bases | Summary |
 | --- | --- | --- |
-| `RoleColors` | -- | Primäre, sekundäre und tertiäre Rollenfarbe als RGB-Ganzzahlen. |
+| `RoleColors` | -- | Primary, secondary and tertiary role colour as RGB integers. |
 | `RoleTags` | -- | Represents tags on a role. |
 | `Role` | `Hashable` | Represents a Discord role in a `Guild`. |
 
@@ -1373,12 +1373,12 @@ Payload objects for `on_raw_*` events that fire even when the message is not cac
 
 `discord/search.py` · 123 lines
 
-Filter, Trefferseiten und Indexierungsantworten der serverweiten Nachrichtensuche.
+Filters, result pages and indexing answers of the guild-wide message search.
 
 | Class | Bases | Summary |
 | --- | --- | --- |
-| `MessageSearchFilters` | `TypedDict` | Optionale Discord-Filter; die Namen entsprechen den offiziellen Query-Parametern. |
-| `MessageSearchPage` | -- | Suchseite oder vorläufige Indexierungsantwort. |
+| `MessageSearchFilters` | `TypedDict` | Optional Discord filters; the names match the official query parameters. |
+| `MessageSearchPage` | -- | A page of search results, or the preliminary "still indexing" answer. |
 
 - **Imports:** `channel`, `enums`, `errors`
 - **Type only:** `guild`, `message`
@@ -1840,7 +1840,7 @@ TypedDicts: webhook payloads.
 
 | Class | Bases | Summary |
 | --- | --- | --- |
-| `PrimaryGuild` | -- | Server-Identität eines Users mit optionaler ID, Sichtbarkeit, Kürzel und Abzeichen-Hash. |
+| `PrimaryGuild` | -- | A user's server identity (guild tag) with optional guild ID, visibility, tag and badge hash. |
 | `BaseUser` | `_BaseUser` | -- |
 | `ClientUser` | `BaseUser` | Represents your Discord user. |
 | `User` | `BaseUser`, `abc.Messageable` | Represents a Discord user. |

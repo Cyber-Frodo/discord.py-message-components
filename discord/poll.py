@@ -1,4 +1,4 @@
-"""Modelle für Umfrageentwürfe und von Discord empfangene Umfragen."""
+"""Models for poll drafts and polls received from Discord."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ __all__ = ('Poll', 'PollAnswer', 'PollAnswerCount', 'PollResults')
 
 @dataclass(frozen=True)
 class PollAnswer:
-    """Antwort mit optionalem Emoji; die ID wird erst von Discord vergeben."""
+    """An answer with an optional emoji; Discord assigns the ID when the poll is sent."""
 
     text: Optional[str]
     emoji: Optional[PartialEmoji] = None
@@ -29,7 +29,7 @@ class PollAnswer:
 
 @dataclass(frozen=True)
 class PollAnswerCount:
-    """Stimmenzahl einer Antwort und eigene Stimmabgabe laut Discord."""
+    """Vote count of an answer and whether the bot voted for it, as reported by Discord."""
 
     id: int
     count: int
@@ -38,18 +38,18 @@ class PollAnswerCount:
 
 @dataclass(frozen=True)
 class PollResults:
-    """Von Discord gemeldeter Zwischenstand oder abgeschlossene Auszählung."""
+    """Interim or final vote counts as reported by Discord."""
 
     is_finalized: bool
     answer_counts: Tuple[PollAnswerCount, ...]
 
 
 class Poll:
-    """Erstellt einen Umfrageentwurf mit Frage, Dauer in Stunden und Mehrfachauswahl.
+    """Creates a poll draft with a question, a duration in hours and optional multiselect.
 
-    `question` hat 1–300 Zeichen, `duration` ist eine Ganzzahl von 1–768.
-    Ungültige Werte lösen :exc:`ValueError` aus. Empfangene Umfragen haben
-    ein Ablaufdatum statt einer Dauer und optional einen Ergebnisstand.
+    `question` has 1-300 characters, `duration` is an integer from 1-768.
+    Invalid values raise :exc:`ValueError`. Received polls have
+    an expiry instead of a duration and optionally results.
     """
 
     __slots__ = ('question', 'duration', 'multiple', 'layout_type', 'expires_at',
@@ -67,45 +67,45 @@ class Poll:
         self._validate()
 
     def _validate(self) -> None:
-        """Prüft Frage und Dauer vor dem Aufbau einer API-Anfrage; sonst ValueError."""
+        """Checks question and duration before building a request; raises ValueError otherwise."""
         if not isinstance(self.question, str) or not 1 <= len(self.question) <= 300:
-            raise ValueError('Die Umfragefrage muss 1 bis 300 Zeichen haben.')
+            raise ValueError('The poll question must have 1 to 300 characters.')
         if type(self.duration) is not int or not 1 <= self.duration <= 768:
-            raise ValueError('Die Umfragedauer muss zwischen 1 und 768 ganzen Stunden liegen.')
+            raise ValueError('The poll duration must be a whole number of hours between 1 and 768.')
 
     @property
     def answers(self) -> Tuple[PollAnswer, ...]:
-        """Antworten als Tupel in der Reihenfolge der Umfrage."""
+        """The answers as a tuple, in poll order."""
         return self._answers
 
     def add_answer(self, *, text: str, emoji: Optional[Union[str, Emoji, PartialEmoji]] = None) -> Poll:
-        """Fügt Text (1–55 Zeichen) und optionales Emoji hinzu; gibt den Entwurf zurück.
+        """Adds an answer text (1-55 characters) and an optional emoji; returns the draft.
 
-        Ungültiger Text, mehr als zehn Antworten oder ein bereits gesendeter
-        Entwurf lösen ValueError aus, ein falscher Emoji-Typ TypeError.
+        Invalid text, more than ten answers or a draft that was already sent
+        raise ValueError; a wrong emoji type raises TypeError.
         """
         if self._message is not None or len(self._answers) >= 10:
-            raise ValueError('Nur Umfrageentwürfe mit weniger als zehn Antworten sind erweiterbar.')
+            raise ValueError('Answers can only be added to drafts with fewer than ten answers.')
         if not isinstance(text, str) or not 1 <= len(text) <= 55:
-            raise ValueError('Eine Umfrageantwort muss 1 bis 55 Zeichen haben.')
+            raise ValueError('A poll answer must have 1 to 55 characters.')
         if isinstance(emoji, str):
             emoji = PartialEmoji.from_string(emoji)
         elif emoji is not None and not isinstance(emoji, PartialEmoji):
             from .emoji import Emoji
             if not isinstance(emoji, Emoji):
-                raise TypeError('emoji muss str, Emoji oder PartialEmoji sein.')
+                raise TypeError('emoji must be str, Emoji or PartialEmoji.')
             emoji = PartialEmoji(name=emoji.name, id=emoji.id, animated=emoji.animated)
         if emoji is not None:
             if emoji.id is None and not emoji.name:
-                raise ValueError('Ein Unicode-Emoji benötigt einen Namen.')
+                raise ValueError('A unicode emoji needs a name.')
             emoji = PartialEmoji(name=emoji.name, id=emoji.id, animated=emoji.animated)
         self._answers += (PollAnswer(text, emoji),)
         return self
 
     def _to_dict(self) -> dict:
-        """Serialisiert einen Entwurf ohne Antwort-IDs; ungültige Entwürfe: ValueError."""
+        """Serialises a draft without answer IDs; invalid drafts raise ValueError."""
         if self._message is not None or not self._answers:
-            raise ValueError('Nur Umfrageentwürfe mit mindestens einer Antwort sind sendbar.')
+            raise ValueError('Only drafts with at least one answer can be sent.')
         self._validate()
         answers = []
         for answer in self._answers:
@@ -119,7 +119,7 @@ class Poll:
 
     @classmethod
     def _from_data(cls, message: Message, data: PollPayload, *, previous: Optional[Poll] = None) -> Poll:
-        """Liest das API-Objekt; ein ausgelassenes Ergebnis überschreibt keinen bekannten Stand."""
+        """Reads the API object; omitted results do not overwrite known ones."""
         self = cls.__new__(cls)
         self._message = message
         self.question = data['question'].get('text')
@@ -143,33 +143,33 @@ class Poll:
         return self
 
     def _require_message(self) -> Message:
-        """Liefert die zugehörige Nachricht; bei einem Entwurf ValueError."""
+        """Returns the message of the poll; raises ValueError for a draft."""
         if self._message is None:
-            raise ValueError('Die Umfrage muss zuerst gesendet oder abgerufen werden.')
+            raise ValueError('The poll must be sent or fetched first.')
         return self._message
 
     async def fetch_voters(self, answer_id: int, *, limit: int = 25, after: Optional[int] = None) -> list[User]:
-        """Liest eine Seite der Wähler einer Antwort mit ihrer Discord-ID.
+        """Fetches one page of voters for an answer, by its Discord answer ID.
 
-        `limit` beträgt 1–100, `after` ist optional die ID des letzten Users.
-        Bei ungültigen Werten oder bei einem Entwurf: ValueError. Discord-Fehler
-        werden als HTTPException (oder Unterklasse) weitergegeben.
+        `limit` is 1-100, `after` is the optional ID of the last user of the previous page.
+        Invalid values or a draft raise ValueError. Discord errors
+        are raised as HTTPException (or a subclass).
         """
         message = self._require_message()
         if type(limit) is not int or not 1 <= limit <= 100:
-            raise ValueError('limit muss zwischen 1 und 100 liegen.')
+            raise ValueError('limit must be between 1 and 100.')
         if answer_id not in {answer.id for answer in self._answers}:
-            raise ValueError('Die Antwort-ID gehört nicht zu dieser Umfrage.')
+            raise ValueError('The answer ID does not belong to this poll.')
         state = message._state
         data = await state.http.get_poll_answer_voters(message.channel.id, message.id, answer_id,
                                                        limit=limit, after=after)
         return [state.store_user(user) for user in data['users']]
 
     async def end(self) -> Message:
-        """Beendet eine eigene Umfrage und gibt die aktualisierte Nachricht zurück.
+        """Ends one of the bot's own polls and returns the updated message.
 
-        Bei einem Entwurf: ValueError. Discord-Fehler (z. B. fremde Umfrage)
-        werden als HTTPException (oder Unterklasse) weitergegeben.
+        A draft raises ValueError. Discord errors (e.g. someone else's poll)
+        are raised as HTTPException (or a subclass).
         """
         message = self._require_message()
         state = message._state

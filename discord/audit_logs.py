@@ -371,7 +371,7 @@ class AuditLogEntry(Hashable):
         return role
 
     def _convert_target_voice_channel_status(self, target_id):
-        """Löst nach Möglichkeit den Sprachkanal auf; ohne IDs gibt es kein Ziel."""
+        """Resolves the voice channel where possible; without IDs there is no target."""
         if target_id is not None:
             return self._convert_target_channel(target_id)
         return getattr(self.extra, 'channel', None)

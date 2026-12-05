@@ -19,10 +19,17 @@ sie veralten mit jedem Commit.
 | Server-Tags, Rollenfarben und Sprachkanalstatus | `docs/extras/server-identity-role-colors-voice-status.md` |
 | Berechtigungen, Rollenstatistik und Nachrichtensuche | `docs/extras/server-queries.md` |
 | Anhangsmetadaten, Nachrichtenakteure und Audit-Log | `docs/extras/message-metadata-audit.md` |
+| Bot-Profil, Einladungsziele, `file_types`, Embed-Flags, Interaktionsrechte | `docs/extras/profile-invites-flags.md` |
 | Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
-Die Fork-Doku ist **englisch** (öffentliches Repo, englische Bibliothek); diese
-Datei bleibt deutsch.
+**Englisch ist alles in `discord/` und `docs/`:** Docstrings, Fehlermeldungen in
+`raise`, Kommentare, Fachseiten, dazu die `PURPOSE`-Zeilen in `tools/module_map.py`
+(öffentliches Repo, englische Bibliothek; Docstrings landen in der Sphinx-Doku).
+Deutsch bleiben diese Datei sowie bislang Testdateien und Live-Szenario-Texte.
+Am 05.12.2026 mussten 151 Stellen in `discord/*.py` und vier Fachseiten
+übersetzt werden – die Regel hieß vorher nur „die Doku ist englisch“, und
+Docstrings galten offenbar nicht als Doku. Prüfweg vor jedem Commit:
+`git diff --cached | grep '^+' | grep -E '[äöüß]'` (Soll: nur gewollte Beispiele).
 
 ## Dieser Ordner ist ein Git-Klon — aber nicht das, was Python lädt
 
@@ -97,6 +104,21 @@ Serialisieren; jedes `guild.create_automod_rule()` stirbt. ELYX umgeht das über
 `Client(sync_commands=True)`, Standard `False`. Der Abgleich läuft **vor**
 `on_ready` (`state.ConnectionState._delay_ready`).
 
+### `InteractionContextType` war um eins verschoben (behoben 05.12.2026)
+
+Discord: `GUILD = 0`, `BOT_DM = 1`, `PRIVATE_CHANNEL = 2`; der Fork hatte 1/2/3.
+`contexts=[InteractionContextType.guild]` ging als **BOT_DM** an Discord. Wer
+Enum-Werte aus Discord-Tabellen übernimmt: die Tabelle neben den Code legen,
+nicht aus dem Gedächtnis zählen. ELYX und CoC-Bot setzen `contexts` nicht
+(0 Treffer), der CoC-Bot nutzt `allow_dm=False` – dieser Pfad ist unverändert.
+
+### Discord liefert Listen nicht in Sendereihenfolge
+
+`file_types` an Slash-Optionen kam live einmal als `['.pdf', 'image']`, beim
+nächsten Lauf als `['image', '.pdf']`. Der Befehls-Abgleich beim Start
+(`application_commands.py`, `check_options`) vergleicht solche Listen
+deshalb sortiert – sonst registriert der Bot bei jedem Start alles neu.
+
 ### `Seperator` mit e
 
 Seit 05.12.2026 heißt die Klasse `discord.Separator`. `discord.Seperator` bleibt
@@ -119,6 +141,13 @@ unabhängig. Details: `docs/extras/voice-dave.md`.
 2. **Prüfen:** `py -m py_compile $(git ls-files 'discord/*.py')`, dann ein
    Offline-Test gegen die dokumentierte Nutzlast, dann ein Live-Test auf einem
    Test-Server. „Gebaut“ und „belegt“ auf der Fachseite getrennt festhalten.
+   Alle Offline-Tests: `py -m unittest test_embed_app_flags test_profile_invites_options
+   test_guild_identity_colors_voice test_guild_queries test_message_metadata
+   test_poll_and_forward`, dazu `py test_encryption.py`. Alle automatischen
+   Live-Szenarien: `py tools/live_test/run.py`. Cogs beider Bots vor und nach
+   der Änderung: `py tools/cog_import_check.py <Bot-Ordner> [<Klon>]`
+   (Soll 05.12.2026: ELYX 21/23 – die 2 Fehler sind `ignore_pillow` im Bot –,
+   CoC 27/27).
 3. **Discord-Neuerung umgesetzt?** Zeile in `docs/extras/discord-api-changes.md`
    nachziehen.
 4. **Ausliefern** nach `/sync-lib` (pushen ohne `-q`, danach gegenprüfen).

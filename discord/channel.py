@@ -2004,7 +2004,7 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
         super().__init__(state=state, guild=guild, data=data)
 
     def _update(self, guild: Guild, data: VoiceChannelData) -> None:
-        """Aktualisiert den Kanal und übernimmt mitgelieferte flüchtige Felder."""
+        """Updates the channel and takes over the volatile fields that were sent along."""
         super()._update(guild, data)
         if 'status' in data:
             self._status = data['status'] or None
@@ -2012,7 +2012,7 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
             self._update_voice_start_time(data['voice_start_time'])
 
     def _update_voice_start_time(self, timestamp: Optional[int]) -> None:
-        """Setzt den UTC-Startzeitpunkt aus Unix-Sekunden bzw. leert ihn bei None."""
+        """Sets the UTC start time from Unix seconds, or clears it for None."""
         self._voice_start_time = (
             datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc) if timestamp is not None else None
         )
@@ -2043,22 +2043,22 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
 
     @property
     def status(self) -> Optional[str]:
-        """Der zuletzt von Discord gelieferte Status; None bedeutet nicht gesetzt oder unbekannt."""
+        """The status Discord sent last; ``None`` means not set or not known."""
         return self._status
 
     @property
     def voice_start_time(self) -> Optional[datetime.datetime]:
-        """Zuletzt gemeldeter Sitzungsbeginn in UTC; None bedeutet unbekannt oder keine Sitzung."""
+        """Start of the current voice session in UTC as last reported; ``None`` means unknown or no session."""
         return self._voice_start_time
 
     async def set_status(self, status: Optional[str], *, reason: Optional[str] = None) -> None:
-        """Setzt bis zu 500 Zeichen oder löscht den Status mit None.
+        """Sets a status of up to 500 characters, or clears it with ``None``.
 
-        `reason` ist der Audit-Log-Grund. Ungültige Eingaben lösen InvalidArgument
-        aus; Discord-Fehler werden weitergegeben. Der Cache folgt dem Gateway.
+        `reason` shows up in the audit log. Invalid input raises InvalidArgument;
+        Discord errors are passed on. The cache is updated by the gateway event.
         """
         if status is not None and (not isinstance(status, str) or len(status) > 500):
-            raise InvalidArgument('Der Sprachkanal-Status muss Text mit höchstens 500 Zeichen oder None sein.')
+            raise InvalidArgument('The voice channel status must be text with at most 500 characters, or None.')
         await self._state.http.set_voice_channel_status(self.id, status, reason=reason)
 
     @utils.copy_doc(abc.GuildChannel.clone)

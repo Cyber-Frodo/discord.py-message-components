@@ -230,22 +230,22 @@ class _Overwrites:
 
 
 class _GuildChannelPermissions:
-    """Gemeinsame REST-Rechteabfragen für Serverkanäle und Threads."""
+    """Shared REST permission queries for guild channels and threads."""
 
     __slots__ = ()
 
     async def fetch_member_permissions(self, member_id: int, *, implicit: bool = True) -> Permissions:
-        """Liest effektive Kanalrechte eines Mitglieds; Discord-Fehler werden weitergegeben.
+        """Fetches a member's effective permissions in this channel; Discord errors are passed on.
 
-        `implicit` steuert die serverseitige implizite Maskierung, außer bei Bot-Mitgliedern.
+        `implicit` controls Discord's implicit permission masking (not applied to bot members).
         """
         data = await self._state.http.get_channel_member_permissions(self.id, member_id, implicit=implicit)
         return Permissions(int(data['permissions']))
 
     async def fetch_role_permissions(self, role_id: int, *, implicit: bool = True) -> Permissions:
-        """Liest Kanalrechte der angegebenen Rolle und @everyone inklusive ihrer Overwrites.
+        """Fetches the permissions of the role plus @everyone in this channel, including their overwrites.
 
-        `implicit` steuert die implizite Maskierung. Discord-Fehler werden weitergegeben.
+        `implicit` controls the implicit masking. Discord errors are passed on.
         """
         data = await self._state.http.get_channel_role_permissions(self.id, role_id, implicit=implicit)
         return Permissions(int(data['permissions']))
@@ -1216,7 +1216,7 @@ class Messageable:
         Sends a message to the destination with the content given.
 
         The content must be a type that can convert to a string through ``str(content)``.
-        Ohne Text kann die Nachricht beispielsweise nur eine Umfrage enthalten.
+        Without content the message can, for example, consist of a poll only.
 
         To upload a single file, the ``file`` parameter should be used with a
         single :class:`~discord.File` object. To upload multiple files, the ``files``
@@ -1288,7 +1288,7 @@ class Messageable:
             Whether to classify the attached file as a voice message, default to :obj:`False`
             Voice messages require a single :class:`~discord.File` attachment with `waveform` and `duration` set.
         poll: Optional[:class:`~discord.Poll`]
-            Umfrageentwurf. Kann ohne Nachrichtentext gesendet werden, aber nicht mit Components V2.
+            A poll draft. Can be sent without content, but not together with Components V2.
             
         Raises
         --------
@@ -1297,7 +1297,7 @@ class Messageable:
         ~discord.Forbidden
             You do not have the proper permissions to send the message.
         ValueError
-            Ungültiger Umfrageentwurf oder Umfrage in Kombination mit Components V2.
+            An invalid poll draft, or a poll combined with Components V2.
         ~discord.InvalidArgument
             The ``files`` list is not of the appropriate size,
             you specified both ``file`` and ``files``,

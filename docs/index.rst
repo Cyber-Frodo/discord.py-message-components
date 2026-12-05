@@ -33,7 +33,7 @@ Installation
     # Linux / Raspberry Pi
     python3 -m pip install -U "git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 
-Mit den optionalen Abhängigkeiten für Voice/DAVE:
+With the optional dependencies for voice/DAVE:
 
 .. code:: sh
 
@@ -66,7 +66,7 @@ Four areas on top of upstream, all documented under :doc:`Fork extras <extras/RE
        5 s / 512 KB
    * - :doc:`Voice with DAVE <extras/voice-dave>`
      - ``aead_xchacha20_poly1305_rtpsize``, MLS via ``davey``, voice gateway
-       v8; Verschlüsselung offline geprüft, Live-Empfang noch nicht belegt
+       v8; encryption checked offline, live receiving not proven yet
    * - :doc:`Flags and enums <extras/flags-and-enums>`
      - ``is_component_v2``, ``has_snapshot``, new message types, application
        emojis
@@ -77,9 +77,9 @@ Features
 Inherited from upstream:
 
 - Modern Pythonic API using ``async``\/``await`` syntax
-- REST-Anfragen berücksichtigen Discord-Rate-Limits
-- REST- und Gateway-Abdeckung: :doc:`extras/events-and-routes`;
-  bekannte Lücken: :doc:`extras/discord-api-changes`
+- REST requests respect Discord's rate limits
+- REST and gateway coverage: :doc:`extras/events-and-routes`;
+  known gaps: :doc:`extras/discord-api-changes`
 - Command extension to aid with bot creation
 - Buttons addressed via ``custom_id`` instead of ``View`` — they keep working
   after a restart, because no state lives in process memory

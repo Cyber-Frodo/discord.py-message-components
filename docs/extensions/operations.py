@@ -97,7 +97,7 @@ def handle_processed_docstring(
         options: Dict[str, Any],
         lines: List[str]
 ) -> List[str]:
-    """Ergänzt Operationsbeispiele und erhält verschachtelte reST-Blöcke."""
+    """Adds the operation examples and keeps nested reST blocks intact."""
     if what != 'class':
         return lines
 

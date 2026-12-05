@@ -144,10 +144,10 @@ def convert_emoji_reaction(emoji: Union[Reaction, Emoji, PartialEmoji, str]) -> 
 
 @dataclass(frozen=True)
 class AttachmentEdit:
-    """PATCH-Daten für einen bereits hochgeladenen Anhang.
+    """Metadata changes (PATCH) for an attachment that was already uploaded.
 
-    Nur explizit gesetzte Felder werden übertragen. Ungültige Beschreibung
-    oder ungültiger Spoilerwert führen zu InvalidArgument.
+    Only fields that are set explicitly are sent. An invalid description
+    or spoiler value raises InvalidArgument.
     """
 
     id: int
@@ -155,18 +155,18 @@ class AttachmentEdit:
     spoiler: bool = MISSING
 
     def __post_init__(self) -> None:
-        """Prüft ID und Metadaten vor der Anfrage; ungültige Werte: InvalidArgument."""
+        """Checks the ID and metadata before any request; invalid values raise InvalidArgument."""
         if type(self.id) is not int or self.id <= 0:
-            raise InvalidArgument('Die Anhang-ID muss eine positive Ganzzahl sein.')
+            raise InvalidArgument('The attachment ID must be a positive integer.')
         if self.description is not MISSING and self.description is not None and (
             not isinstance(self.description, str) or len(self.description) > 1024
         ):
-            raise InvalidArgument('Die Anhangsbeschreibung darf höchstens 1024 Zeichen haben.')
+            raise InvalidArgument('The attachment description can have at most 1024 characters.')
         if self.spoiler is not MISSING and type(self.spoiler) is not bool:
-            raise InvalidArgument('spoiler muss ein boolescher Wert sein.')
+            raise InvalidArgument('spoiler must be a bool.')
 
     def _to_edit_dict(self) -> dict:
-        """Serialisiert ausschließlich Referenz-ID und ausdrücklich geänderte Felder."""
+        """Serialises only the attachment ID and the fields that were changed explicitly."""
         data: dict[str, Any] = {'id': str(self.id)}
         if self.description is not MISSING:
             data['description'] = self.description
@@ -252,17 +252,17 @@ class Attachment(Hashable):
 
     @property
     def flags(self) -> AttachmentFlags:
-        """Die Maske der von Discord gelieferten Flags; bei fehlender Maske leer."""
+        """The flags Discord sent; an empty mask if it sent none."""
         return AttachmentFlags._from_value(self._flags or 0)
 
     def is_spoiler(self) -> bool:
-        """Liest das Spoiler-Flag; bei Payloads ohne Maske gilt das bisherige Dateinamenpräfix."""
+        """Reads the spoiler flag; for payloads without flags the old ``SPOILER_`` filename prefix applies."""
         if self._flags is not None:
             return self.flags.is_spoiler
         return self.filename.startswith('SPOILER_')
 
     def _to_edit_dict(self) -> dict:
-        """Behält den bestehenden Anhang bei, ohne eine Metadatenänderung zu senden."""
+        """Keeps the existing attachment without sending a metadata change."""
         return {'id': str(self.id)}
     
     @property
@@ -534,10 +534,10 @@ class DeletedReferencedMessage:
 
 
 class MessageSnapshot:
-    """Die von Discord gespeicherte Momentaufnahme; sie enthält keinen Autor.
+    """The snapshot Discord stored of a forwarded message; it has no author.
 
-    `data` ist der Snapshot-Wrapper aus dem Nachrichten-Payload, `state` löst
-    die zugehörigen Modelle auf. Ein fehlender `message`-Schlüssel ist ungültig.
+    `data` is the snapshot wrapper from the message payload, `state` resolves
+    the related models. A missing `message` key is invalid.
     """
 
     __slots__ = ('type', 'content', 'embeds', 'attachments', 'created_at', 'edited_at',
@@ -571,7 +571,7 @@ class MessageReference:
     Attributes
     -----------
     type: :class:`MessageReferenceType`
-        ``default`` für herkömmliche Referenzen, ``forward`` für Weiterleitungen.
+        ``default`` for ordinary references (replies), ``forward`` for forwards.
     message_id: Optional[:class:`int`]
         The id of the message referenced.
     channel_id: :class:`int`
@@ -632,7 +632,7 @@ class MessageReference:
         message: :class:`~discord.Message`
             The message to be converted into a reference.
         type: :class:`MessageReferenceType`
-            Art der Referenz; für eine Weiterleitung ``MessageReferenceType.forward``.
+            The kind of reference; ``MessageReferenceType.forward`` for a forward.
         fail_if_not_exists: :class:`bool`
             Whether replying to the referenced message should raise :class:`HTTPException`
             if the message no longer exists or Discord could not fetch the message.
@@ -820,11 +820,11 @@ class Message(Hashable, Generic[_MCH]):
         A generally increasing integer with potentially gaps or duplicates that represents
         the approximate position of the message in a thread.
     poll: Optional[:class:`Poll`]
-        Die Umfrage, sofern Discord sie im Nachrichten-Payload mitsendet.
+        The poll, if Discord includes one in the message payload.
     message_snapshots: Tuple[:class:`MessageSnapshot`, ...]
-        Die von Discord gelieferten Momentaufnahmen einer Weiterleitung; sonst ein leeres Tupel.
+        The snapshots of a forwarded message; an empty tuple otherwise.
     actor: Optional[:class:`User`]
-        Der von Discord genannte Auslöser einer Nachricht, falls er vom Autor abweicht.
+        The user Discord names as having triggered the message, if different from the author.
 
         .. versionadded:: 2.0
     guild: Optional[:class:`Guild`]
@@ -1037,11 +1037,11 @@ class Message(Hashable, Generic[_MCH]):
         self.pinned = value
 
     def _handle_poll(self, value) -> None:
-        """Übernimmt einen Umfrage-Payload; ausgelassene Ergebnisse bleiben erhalten."""
+        """Takes over a poll payload; omitted results are kept."""
         self.poll = Poll._from_data(self, value, previous=self.poll)
 
     def _handle_message_snapshots(self, value) -> None:
-        """Liest die Snapshot-Modelle; Nachrichten ohne Weiterleitung haben ein leeres Tupel."""
+        """Reads the snapshot models; messages that are not forwards get an empty tuple."""
         self.message_snapshots = tuple(MessageSnapshot(state=self._state, data=snapshot) for snapshot in value)
 
     def _handle_flags(self, value):
@@ -1069,7 +1069,7 @@ class Message(Hashable, Generic[_MCH]):
         self.attachments: List[Attachment] = [Attachment(data=a, state=self._state) for a in value]
 
     def _handle_actor(self, value) -> None:
-        """Übernimmt den optionalen Akteur, ohne den Nachrichtenautor zu ändern."""
+        """Takes over the optional actor without changing the message author."""
         self.actor = self._state.store_user(value) if value is not None else None
 
     def _handle_embeds(self, value):
@@ -1531,18 +1531,18 @@ class Message(Hashable, Generic[_MCH]):
     async def edit_attachment(
         self, attachment_id: int, *, description: Optional[str] = MISSING, spoiler: bool = MISSING,
     ) -> Message:
-        """Ändert einen Anhang ohne neuen Upload und liefert die aktualisierte Nachricht.
+        """Changes the metadata of an attachment without uploading it again; returns the updated message.
 
-        Der aktuelle Anhangbestand wird frisch gelesen und vollständig übergeben.
-        Ohne Änderung, bei ungültigen Werten oder fehlender Anhang-ID: InvalidArgument.
-        Discord-Fehler werden weitergegeben.
+        The current attachments are fetched first and all of them are sent back.
+        No change, invalid values or an unknown attachment ID raise InvalidArgument.
+        Discord errors are passed on.
         """
         update = AttachmentEdit(attachment_id, description=description, spoiler=spoiler)
         if description is MISSING and spoiler is MISSING:
-            raise InvalidArgument('Mindestens eine Änderung am Anhang angeben.')
+            raise InvalidArgument('Pass at least one change for the attachment.')
         current = await self.channel.fetch_message(self.id)
         if not any(item.id == attachment_id for item in current.attachments):
-            raise InvalidArgument('Der Anhang gehört nicht mehr zu dieser Nachricht.')
+            raise InvalidArgument('The attachment no longer belongs to this message.')
         retained = [update if item.id == attachment_id else item for item in current.attachments]
         return await current.edit(attachments=retained)
 
@@ -2026,7 +2026,7 @@ class Message(Hashable, Generic[_MCH]):
         Parameters
         ----------
         type: :class:`MessageReferenceType`
-            Art der Referenz; für eine Weiterleitung ``MessageReferenceType.forward``.
+            The kind of reference; ``MessageReferenceType.forward`` for a forward.
         fail_if_not_exists: :class:`bool`
             Whether replying using the message reference should raise :class:`HTTPException`
             if the message no longer exists or Discord could not fetch the message.

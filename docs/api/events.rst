@@ -439,11 +439,11 @@ to handle it, which defaults to print a traceback and ignoring the exception.
 .. function:: on_raw_poll_vote_add(payload)
               on_raw_poll_vote_remove(payload)
 
-    Wird beim Hinzufügen oder Entfernen einer Stimme ausgelöst. Die Nachricht
-    muss nicht im Cache liegen. Erfordert :attr:`Intents.guild_polls` auf
-    Servern oder :attr:`Intents.dm_polls` in Direktnachrichten.
+    Called when a poll vote is added or removed. The message does not have
+    to be cached. Requires :attr:`Intents.guild_polls` in guilds or
+    :attr:`Intents.dm_polls` in direct messages.
 
-    :param payload: IDs der Stimme und ihrer Nachricht.
+    :param payload: The IDs of the vote and its message.
     :type payload: :class:`RawPollVoteActionEvent`
 
 .. function:: on_reaction_add(reaction, user)
@@ -804,27 +804,27 @@ to handle it, which defaults to print a traceback and ignoring the exception.
 
 .. function:: on_voice_channel_status_update(channel, before, after)
 
-    Status eines gecachten :class:`VoiceChannel` wurde aktualisiert.
-    Erfordert :attr:`Intents.guilds`.
+    Called when the status of a cached :class:`VoiceChannel` was updated.
+    Requires :attr:`Intents.guilds`.
 
-    :param channel: Aktualisierter Sprachkanal.
+    :param channel: The updated voice channel.
     :type channel: :class:`VoiceChannel`
-    :param before: Vorheriger Status oder ``None``.
+    :param before: The previous status or ``None``.
     :type before: Optional[:class:`str`]
-    :param after: Neuer Status oder ``None``.
+    :param after: The new status or ``None``.
     :type after: Optional[:class:`str`]
 
 .. function:: on_voice_channel_start_time_update(channel, before, after)
 
-    Sitzungsbeginn eines gecachten :class:`VoiceChannel` wurde aktualisiert.
-    Beide Zeitwerte sind UTC-:class:`datetime.datetime` oder ``None``.
-    Erfordert :attr:`Intents.guilds`.
+    Called when the session start of a cached :class:`VoiceChannel` was updated.
+    Both values are UTC :class:`datetime.datetime` or ``None``.
+    Requires :attr:`Intents.guilds`.
 
 .. function:: on_channel_info(guild_id, entries)
 
-    Antwort auf :meth:`Guild.request_voice_channel_info`. Die Einträge sind
-    die unveränderten Kanal-Payloads von Discord; mitgelieferte Daten
-    gecachter Sprachkanäle wurden bereits aktualisiert.
+    The answer to :meth:`Guild.request_voice_channel_info`. The entries are
+    Discord's unchanged channel payloads; the data sent along for cached
+    voice channels has already been applied.
 
 .. function:: on_member_ban(guild, user)
 

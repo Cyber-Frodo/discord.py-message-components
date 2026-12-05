@@ -42,30 +42,30 @@ if TYPE_CHECKING:
 
 @dataclass(frozen=True)
 class RoleColors:
-    """Primäre, sekundäre und tertiäre Rollenfarbe als RGB-Ganzzahlen."""
+    """Primary, secondary and tertiary role colour as RGB integers."""
 
     primary_color: int = 0
     secondary_color: Optional[int] = None
     tertiary_color: Optional[int] = None
 
     def _to_dict(self) -> RoleColorsData:
-        """Serialisiert RGB-Farben; ungültige Werte oder holografische Kombinationen: InvalidArgument."""
+        """Serialises the RGB colours; invalid values or a wrong holographic combination raise InvalidArgument."""
         values = (self.primary_color, self.secondary_color, self.tertiary_color)
         if self.primary_color is None or any(
             type(value) is not int or not 0 <= value <= 0xFFFFFF for value in values if value is not None
         ):
-            raise InvalidArgument('Rollenfarben müssen RGB-Ganzzahlen von 0 bis 0xFFFFFF sein.')
+            raise InvalidArgument('Role colours must be RGB integers from 0 to 0xFFFFFF.')
         if self.tertiary_color is not None and values != (11127295, 16759788, 16761760):
-            raise InvalidArgument('Die tertiäre Farbe ist nur mit der holografischen Discord-Farbkombination zulässig.')
+            raise InvalidArgument("The tertiary colour is only allowed with Discord's holographic colour combination.")
         return {'primary_color': self.primary_color, 'secondary_color': self.secondary_color,
                 'tertiary_color': self.tertiary_color}
 
 
 def _role_colors_payload(colors: RoleColors, color: Union[Colour, int]) -> dict:
-    """Baut das optionale colors-Feld aus genau einem Schreibformat; Fehler: InvalidArgument."""
+    """Builds the optional colors field from exactly one of the accepted inputs; errors raise InvalidArgument."""
     if colors is not MISSING:
         if color is not MISSING or not isinstance(colors, RoleColors):
-            raise InvalidArgument('colors muss RoleColors sein und kann nicht mit color/colour kombiniert werden.')
+            raise InvalidArgument('colors must be RoleColors and cannot be combined with color/colour.')
         return {'colors': colors._to_dict()}
     if color is MISSING:
         return {}
@@ -282,7 +282,7 @@ class Role(Hashable):
 
     @property
     def colour(self):
-        """:class:`Colour`: Die Primärfarbe. Alias: ``color``."""
+        """:class:`Colour`: The primary colour. Alias: ``color``."""
         return Colour(self._colors.primary_color)
 
     @property
@@ -292,7 +292,7 @@ class Role(Hashable):
 
     @property
     def colors(self) -> RoleColors:
-        """Primärfarbe, Verlauf und ggf. holografische Farbe. Alias: ``colours``."""
+        """Primary colour, gradient and holographic colour, if any. Alias: ``colours``."""
         return self._colors
 
     colours = colors
@@ -390,9 +390,9 @@ class Role(Hashable):
         permissions: :class:`Permissions`
             The new permissions to change to.
         colour: Union[:class:`Colour`, :class:`int`]
-            Setzt eine einfarbige Rolle. Alias: ``color``.
+            Makes the role single-coloured. Alias: ``color``.
         colors: :class:`RoleColors`
-            Setzt alle Farben. Ohne Farbargument bleiben die Farben erhalten.
+            Sets all colours. Without a colour argument the colours stay as they are.
         hoist: :class:`bool`
             Indicates if the role should be shown separately in the member list.
         mentionable: :class:`bool`

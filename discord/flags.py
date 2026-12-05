@@ -544,38 +544,38 @@ class EmbedMediaFlags(BaseFlags):
 
 @fill_with_flags()
 class AttachmentFlags(BaseFlags):
-    """Flags der Discord-Anhänge; eine leere Maske ist kein Scan-Entwarnungssignal."""
+    """Flags of an attachment; an empty mask is not a content-scan all-clear."""
 
     __slots__ = ()
 
     @flag_value
     def is_clip(self):
-        """:class:`bool`: Der Anhang stammt aus einem Clip."""
+        """:class:`bool`: The attachment is a clip."""
         return 1 << 0
 
     @flag_value
     def is_thumbnail(self):
-        """:class:`bool`: Der Anhang ist das Vorschaubild eines Medien-Threads."""
+        """:class:`bool`: The attachment is the thumbnail of a media channel post."""
         return 1 << 1
 
     @flag_value
     def is_remix(self):
-        """:class:`bool`: Der Anhang wurde im Discord-Client als Remix bearbeitet."""
+        """:class:`bool`: The attachment was edited with the remix feature in the Discord client."""
         return 1 << 2
 
     @flag_value
     def is_spoiler(self):
-        """:class:`bool`: Discord markiert den Anhang als Spoiler."""
+        """:class:`bool`: Discord marks the attachment as a spoiler."""
         return 1 << 3
 
     @flag_value
     def contains_explicit_content(self):
-        """:class:`bool`: Discord hat explizite Inhalte markiert."""
+        """:class:`bool`: Discord's content scan flagged the attachment as explicit."""
         return 1 << 4
 
     @flag_value
     def is_animated(self):
-        """:class:`bool`: Der Anhang ist animiert."""
+        """:class:`bool`: The attachment is animated."""
         return 1 << 5
 
     @flag_value
@@ -1174,17 +1174,17 @@ class Intents(BaseFlags):
 
     @alias_flag_value
     def polls(self):
-        """:class:`bool`: Aktiviert Abstimmungsereignisse in Servern und DMs."""
+        """:class:`bool`: Enables poll vote events in guilds and DMs."""
         return (1 << 24) | (1 << 25)
 
     @flag_value
     def guild_polls(self):
-        """:class:`bool`: Aktiviert Abstimmungsereignisse in Servern."""
+        """:class:`bool`: Enables poll vote events in guilds."""
         return 1 << 24
 
     @flag_value
     def dm_polls(self):
-        """:class:`bool`: Aktiviert Abstimmungsereignisse in DMs."""
+        """:class:`bool`: Enables poll vote events in DMs."""
         return 1 << 25
 
     @alias_flag_value

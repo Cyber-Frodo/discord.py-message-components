@@ -1,90 +1,86 @@
-# Anhänge, Nachrichtenakteure und Audit-Log
+# Attachments, message actors and audit log
 
-## Metadaten eines vorhandenen Anhangs ändern
+## Change the metadata of an existing attachment
 
 ```python
 updated = await message.edit_attachment(
     message.attachments[0].id,
-    description='Alt-Text',
+    description='Alt text',
     spoiler=True,
 )
 ```
 
-`edit_attachment` liest die Nachricht zuerst von Discord und sendet dann
-alle vorhandenen Anhang-IDs. Die Metadaten kommen nur bei der Ziel-ID hinzu.
-Die Bibliothek lädt keine Dateibytes hoch oder herunter und gibt die
-aktualisierte Nachricht zurück.
+`edit_attachment` first fetches the message from Discord and then sends
+all existing attachment IDs. The metadata is added only for the target ID.
+The library neither uploads nor downloads file bytes and returns the
+updated message.
 
-Ein nicht angegebenes Feld bleibt unverändert. `description=None`
-entfernt die Beschreibung, `spoiler=False` entfernt den Spoiler. Discord
-akzeptiert höchstens 1024 Zeichen für die Beschreibung. Fehlt die Anhang-ID
-in der frisch gelesenen Nachricht, wird kein PATCH gesendet.
+A field that is not passed stays unchanged. `description=None` removes the
+description, `spoiler=False` removes the spoiler. Discord accepts at most
+1024 characters for the description. If the attachment ID is missing from
+the freshly fetched message, no PATCH is sent.
 
-Bei mehreren Änderungen in einem Request kann die vollständige Liste
-explizit angegeben werden:
+For several changes in one request the full list can be given explicitly:
 
 ```python
 first, second = message.attachments
 await message.edit(attachments=[
-    discord.AttachmentEdit(first.id, description='Neu'),
+    discord.AttachmentEdit(first.id, description='New'),
     second,
 ])
 ```
 
-`Message.edit` und `PartialMessage.edit` folgen der Discord-Semantik: Wenn
-`attachments` angegeben wird, bestimmt diese Liste den gesamten
-Endbestand. Mit `Message.edit(keep_existing_attachments=True, ...)`
-werden nicht eigens genannte Bestandsanhänge aus dem Modell ergänzt.
-`attachments=[]` oder `None` entfernt bei einem normalen Edit alle
-Anhänge. Zwischen GET und PATCH gibt es keine atomare Sperre: Mehrere
-Schreiber für dieselbe Nachricht müssen ihre Änderungen koordinieren.
+`Message.edit` and `PartialMessage.edit` follow Discord's semantics: if
+`attachments` is passed, this list is the complete final set. With
+`Message.edit(keep_existing_attachments=True, ...)` existing attachments
+that are not named are added from the model. `attachments=[]` or `None`
+removes all attachments in a normal edit. There is no atomic lock between
+GET and PATCH: several writers to the same message must coordinate their
+changes.
 
-`Attachment.is_spoiler()` liest das Discord-Flag und verwendet bei
-Payloads ohne Flag-Maske weiter das bisherige Präfix `SPOILER_`.
-`Attachment.flags` gibt das vollständige Bitfeld als `AttachmentFlags`
-zurück. Ergebnisse der Inhaltsprüfung können nachträglich eintreffen;
-eine zunächst leere Maske ist keine Entwarnung.
+`Attachment.is_spoiler()` reads the Discord flag and, for payloads without
+a flag mask, still falls back to the old `SPOILER_` prefix.
+`Attachment.flags` returns the full bit field as `AttachmentFlags`.
+Content-scan results can arrive later; an initially empty mask is not an
+all-clear.
 
-## Akteur und Autor
+## Actor and author
 
-`Message.author` bleibt der Autor. `Message.actor` ist der optionale
-User, der eine Systemnachricht ausgelöst hat, z. B. die Person, die einen
-Bot hinzugefügt hat. Fehlt das Feld, liefert die Bibliothek kein
-Ersatzobjekt aus `author`. Ausgelassene Felder in Gateway-Teilupdates
-ändern einen bereits bekannten Akteur nicht.
+`Message.author` stays the author. `Message.actor` is the optional user who
+triggered a system message, e.g. the person who added a bot. If the field
+is missing, the library does not substitute `author`. Omitted fields in
+partial gateway updates do not change an actor that is already known.
 
-## Audit-Log
+## Audit log
 
-| ID | Name | Ergänzende Daten |
+| ID | Name | Extra data |
 | --- | --- | --- |
-| 16 | `channel_position_update` | `entry.extra.count`, sofern geliefert |
-| 33 | `role_position_update` | `entry.extra.count`, sofern geliefert |
+| 16 | `channel_position_update` | `entry.extra.count`, if sent |
+| 33 | `role_position_update` | `entry.extra.count`, if sent |
 | 192 | `voice_channel_status_create` | `entry.extra.channel`, `entry.extra.status` |
-| 193 | `voice_channel_status_delete` | `entry.extra.channel`; kein neuer Status |
+| 193 | `voice_channel_status_delete` | `entry.extra.channel`; no new status |
 
-Die bisherigen Namen `voice_channel_status_update` und
-`voice_channel_status_clear` bleiben Aliase derselben Enum-Werte.
-Positionsänderungen können zusammengefasst sein und kein einzelnes
-`entry.target` haben. Ein nicht gecachter Sprachkanal wird über seine ID
-als `Object` zurückgegeben.
+The older names `voice_channel_status_update` and
+`voice_channel_status_clear` stay aliases of the same enum values. Position
+changes can be batched and have no single `entry.target`. A voice channel
+that is not cached is returned as an `Object` with its ID.
 
-## Prüfung
+## Verification
 
-PowerShell oder Git Bash, aus dem Fork:
+PowerShell or Git Bash, from the fork:
 
 ```powershell
 py -m unittest -v test_message_metadata
 py tools/live_test/run.py attachment_metadata_roundtrip audit_modern_actions_readback message_actor_readback
 ```
 
-Am 05.12.2026 bestätigten erneutes GET und CDN-Abruf das Setzen und
-Entfernen von Beschreibung und Spoiler. Beide Anhang-IDs und beide
-Dateiinhalte blieben unverändert. Die Testnachricht war anschließend
-nicht mehr abrufbar. Die Audit-Stichprobe enthielt 9 Einträge der Typen
-33, 192 und 193. Typ 16 ist anhand seiner dokumentierten Gateway-Nutzlast
-offline belegt. `actor` ist ebenfalls offline geprüft; der Testserver hat
-keinen Systemkanal für die lesende Gegenprobe.
+On 2026-12-05 a fresh GET and a CDN download confirmed setting and removing
+description and spoiler. Both attachment IDs and both file contents stayed
+unchanged. Afterwards the test message could no longer be fetched. The
+audit sample held 9 entries of types 33, 192 and 193. Type 16 is proven
+offline against its documented gateway payload. `actor` is also only checked
+offline; the test guild has no system channel for reading it back.
 
-Spezifikation: [Anhangsmetadaten und Flags](https://docs.discord.com/developers/resources/message#attachment-object),
-[Nachrichtenobjekt](https://docs.discord.com/developers/resources/message#message-object)
-und [Audit-Ereignisse und Optionen](https://docs.discord.com/developers/resources/audit-log#audit-log-entry-object-audit-log-events).
+Specification: [Attachment metadata and flags](https://docs.discord.com/developers/resources/message#attachment-object),
+[Message object](https://docs.discord.com/developers/resources/message#message-object)
+and [Audit log events and options](https://docs.discord.com/developers/resources/audit-log#audit-log-entry-object-audit-log-events).

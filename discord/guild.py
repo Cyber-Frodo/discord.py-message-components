@@ -2807,30 +2807,30 @@ class Guild(Hashable):
         self, content: Optional[str] = None, *, limit: int = 25, offset: int = 0,
         **filters: Unpack[MessageSearchFilters],
     ) -> MessageSearchPage:
-        """Liest eine Seite der Nachrichtensuche über Discord.
+        """Fetches one page of Discord's message search for this guild.
 
-        `content` ist der Suchtext, `limit` begrenzt die Treffer (1–25) und
-        `offset` wählt den Start (0–9975). Weitere Filter siehe MessageSearchFilters.
-        Bei HTTP 202 liefert die Seite `retry_after` statt einer Trefferzahl;
-        es gibt keinen automatischen Wiederholungsversuch. Bei ungültigen
-        Filtern InvalidArgument, bei Discord-Fehlern HTTPException.
+        `content` is the search text, `limit` caps the results (1-25) and
+        `offset` picks the start (0-9975). More filters: MessageSearchFilters.
+        With HTTP 202 the page carries `retry_after` instead of a total;
+        there is no automatic retry. Invalid
+        filters raise InvalidArgument, Discord errors HTTPException.
         """
         params = _search_params(content, limit, offset, filters)
         data = await self._state.http.search_guild_messages(self.id, params=params)
         return MessageSearchPage._from_data(self, data)
 
     async def fetch_member_permissions(self, member_id: int) -> Permissions:
-        """Liest die von Discord berechneten Serverrechte des Mitglieds einschließlich @everyone."""
+        """Fetches the member's guild permissions as computed by Discord, including @everyone."""
         data = await self._state.http.get_guild_member_permissions(self.id, member_id)
         return Permissions(int(data['permissions']))
 
     async def fetch_role_permissions(self, role_id: int) -> Permissions:
-        """Liest die von Discord berechneten Serverrechte der Rolle einschließlich @everyone."""
+        """Fetches the role's guild permissions as computed by Discord, including @everyone."""
         data = await self._state.http.get_guild_role_permissions(self.id, role_id)
         return Permissions(int(data['permissions']))
 
     async def fetch_role_member_counts(self) -> Dict[int, int]:
-        """Liest die Serverwerte als Zuordnung von Rollen-ID zu Anzahl, ohne @everyone."""
+        """Fetches the member count per role as a role ID to count mapping, without @everyone."""
         data = await self._state.http.get_guild_role_member_counts(self.id)
         return {int(role_id): count for role_id, count in data.items()}
 
@@ -2950,7 +2950,7 @@ class Guild(Hashable):
             The colour for the role. Defaults to :meth:`Colour.default`.
             This is aliased to ``color`` as well.
         colors: :class:`RoleColors`
-            Primärfarbe und optionale Verlaufsfarben; nicht mit ``color`` oder ``colour`` kombinierbar.
+            Primary colour and optional gradient colours; cannot be combined with ``color`` or ``colour``.
         hoist: :class:`bool`
             Indicates if the role should be shown separately in the member list.
             Defaults to ``False``.
@@ -3428,13 +3428,13 @@ class Guild(Hashable):
         )
 
     async def request_voice_channel_info(self) -> None:
-        """Fordert Kanalstatus und Startzeiten an; Antwort: ``on_channel_info``.
+        """Requests voice channel status and start times; the answer arrives as ``on_channel_info``.
 
-        Ohne Gateway-Verbindung wird ClientException ausgelöst.
+        Raises ClientException without a gateway connection.
         """
         ws = self._state._get_websocket(self.id)
         if ws is None:
-            raise ClientException('Keine Gateway-Verbindung für diesen Server.')
+            raise ClientException('No gateway connection for this guild.')
         await ws.request_channel_info(self.id)
 
     async def change_voice_state(

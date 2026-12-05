@@ -741,7 +741,7 @@ class DiscordWebSocket:
         await self.send_as_json(payload)
 
     async def request_channel_info(self, guild_id: int) -> None:
-        """Fordert Status und Sitzungsbeginn an; die Antwort folgt als CHANNEL_INFO."""
+        """Requests voice channel status and start times; the answer arrives as CHANNEL_INFO."""
         await self.send_as_json({
             'op': self.REQUEST_CHANNEL_INFO,
             'd': {'guild_id': str(guild_id), 'fields': ['status', 'voice_start_time']},

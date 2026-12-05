@@ -47,7 +47,7 @@ class _RawReprMixin:
 
 
 class RawPollVoteActionEvent(_RawReprMixin):
-    """IDs einer hinzugefügten oder entfernten Umfragestimme; in DMs fehlt die Guild-ID."""
+    """IDs of an added or removed poll vote; ``guild_id`` is ``None`` in DMs."""
 
     __slots__ = ('user_id', 'channel_id', 'message_id', 'guild_id', 'answer_id')
 

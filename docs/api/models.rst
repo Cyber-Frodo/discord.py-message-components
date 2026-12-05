@@ -554,20 +554,20 @@ RawBulkMessageDeleteEvent
 .. autoclass:: RawBulkMessageDeleteEvent()
     :members:
 
-Nachrichtensuche
-~~~~~~~~~~~~~~~~
+Message search
+~~~~~~~~~~~~~~~
 
 .. autoclass:: MessageSearchPage
 
-Server-Identitäten und Rollenfarben
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Guild identities and role colours
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 
 .. autoclass:: PrimaryGuild
 
 .. autoclass:: RoleColors
 
-Umfragen und Weiterleitungen
-~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+Polls and forwards
+~~~~~~~~~~~~~~~~~~~
 
 .. autoclass:: Poll
     :members:

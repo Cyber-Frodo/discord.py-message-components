@@ -25,13 +25,13 @@ py -m pip install "davey>=0.1.6" "PyNaCl>=1.5.0,<1.6"
 py -m pip install -U "discord.py-message-components[voice] @ git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 ```
 
-`dave-support` war der Entwicklungszweig; die Änderungen sind in
-`developer-new-features` enthalten. Installiere aus dem aktuellen
-Entwicklungszweig. Der Live-Empfang ist noch nicht bestätigt.
+`dave-support` was the development branch; its changes are in
+`developer-new-features`. Install from the current development branch.
+Live receiving is not confirmed yet.
 
 | Package | Why this exact bound |
 | --- | --- |
-| `PyNaCl>=1.5.0,<1.6` | `nacl.secret.Aead` gibt es erst ab 1.5; die Obergrenze entspricht dem Voice-Extra in `setup.py`. |
+| `PyNaCl>=1.5.0,<1.6` | `nacl.secret.Aead` exists from 1.5 on; the upper bound matches the voice extra in `setup.py`. |
 | `davey>=0.1.6` | Discord's DAVE protocol. Ships wheels for `aarch64` and `armv7l` — a Raspberry Pi needs **no** compiler. |
 
 If `davey` is missing, the connection attempt fails with a message naming the

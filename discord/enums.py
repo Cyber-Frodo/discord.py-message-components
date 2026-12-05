@@ -732,7 +732,7 @@ class MessageType(Enum):
 
 
 class MessageReferenceType(Enum):
-    """Unterscheidet eine herkömmliche Referenz von einer Weiterleitung."""
+    """Distinguishes an ordinary reference (reply) from a forward."""
 
     default = 0
     forward = 1

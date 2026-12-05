@@ -95,29 +95,29 @@ git diff --stat $B -- discord | tail -1
 | Voice needs `davey` — **not installed** on the main PC or the Pi (2026-12-05) | [voice-dave.md](voice-dave.md) |
 | Never start Python inside `discord/` — `types/` shadows the stdlib | `CLAUDE.md` |
 
-## Dokumentation strikt bauen
+## Build the documentation strictly
 
-PowerShell, aus dem Wurzelordner des Forks. Der Build läuft aus `docs/`,
-weil `conf.py` und der Suchindex Dateien relativ zum Arbeitsordner laden.
-Die virtuelle Umgebung und die HTML-Ausgabe bleiben außerhalb des Repos.
+PowerShell, from the root of the fork. The build runs from `docs/`,
+because `conf.py` and the search index load files relative to the working
+directory. The virtual environment and the HTML output stay outside the repo.
 
 ```powershell
 $docs = Join-Path (Get-Location).Path 'docs'
 $build = Join-Path ([System.IO.Path]::GetTempPath()) ('discord-lib-docs-' + [guid]::NewGuid().ToString('N'))
 py -m venv "$build/env"
-if ($LASTEXITCODE -ne 0) { throw 'Dokumentationsumgebung konnte nicht erstellt werden.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not create the docs environment.' }
 $python = "$build/env/Scripts/python.exe"
 & $python -m pip install -r "$docs/requirements.txt"
-if ($LASTEXITCODE -ne 0) { throw 'Dokumentationsabhängigkeiten konnten nicht installiert werden.' }
+if ($LASTEXITCODE -ne 0) { throw 'Could not install the docs requirements.' }
 Push-Location -LiteralPath $docs
 try {
     & $python -m sphinx -E -W -b html $docs "$build/html"
-    if ($LASTEXITCODE -ne 0) { throw 'Sphinx-Build fehlgeschlagen.' }
-    if (-not (Test-Path -LiteralPath "$build/html/index.html")) { throw 'HTML-Ausgabe fehlt.' }
+    if ($LASTEXITCODE -ne 0) { throw 'Sphinx build failed.' }
+    if (-not (Test-Path -LiteralPath "$build/html/index.html")) { throw 'HTML output missing.' }
 } finally {
     Pop-Location
 }
 ```
 
-`-E` erzwingt einen frischen Build und `-W` behandelt Warnungen als Fehler.
-Ein erfolgreicher Build muss die HTML-Einstiegsseite erzeugen.
+`-E` forces a fresh build and `-W` turns warnings into errors.
+A successful build must produce the HTML start page.

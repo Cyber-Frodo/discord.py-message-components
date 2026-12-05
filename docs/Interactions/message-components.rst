@@ -186,7 +186,7 @@ Separator
 
 .. class:: Seperator
 
-    Kompatibilitätsalias für :class:`Separator`.
+    Compatibility alias for :class:`Separator`.
 
 ContainerV2
 ~~~~~~~~~~~

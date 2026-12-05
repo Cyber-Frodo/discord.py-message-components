@@ -345,7 +345,7 @@ of :class:`enum.Enum`.
    |                        |       | ``grey_url``,  |    :alt: URL Button Picture     |
    |                        |       | ``Link_Button``|                                 |
    +------------------------+-------+----------------+---------------------------------+
-   | .. attribute:: Premium |   6   |                | Kaufbutton für eine SKU         |
+   | .. attribute:: Premium |   6   |                | Purchase button for a SKU       |
    +------------------------+-------+----------------+---------------------------------+
 
 
@@ -1297,22 +1297,22 @@ of :class:`enum.Enum`.
 
     .. attribute:: channel_position_update
 
-        Kanäle wurden umsortiert (16). ``extra.count`` kann die Zahl der
-        Positionsänderungen enthalten.
+        Channels were reordered (16). ``extra.count`` can hold the number of
+        position changes.
 
     .. attribute:: role_position_update
 
-        Rollen wurden umsortiert (33). ``extra.count`` kann die Zahl der
-        Positionsänderungen enthalten.
+        Roles were reordered (33). ``extra.count`` can hold the number of
+        position changes.
 
     .. attribute:: voice_channel_status_create
 
-        Ein Sprachkanalstatus wurde gesetzt (192). Alias von
+        A voice channel status was set (192). Alias of
         ``voice_channel_status_update``.
 
     .. attribute:: voice_channel_status_delete
 
-        Ein Sprachkanalstatus wurde entfernt (193). Alias von
+        A voice channel status was removed (193). Alias of
         ``voice_channel_status_clear``.
 
 

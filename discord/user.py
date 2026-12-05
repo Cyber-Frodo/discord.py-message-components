@@ -68,7 +68,7 @@ MISSING = utils.MISSING
 
 @dataclass(frozen=True)
 class PrimaryGuild:
-    """Server-Identität eines Users mit optionaler ID, Sichtbarkeit, Kürzel und Abzeichen-Hash."""
+    """A user's server identity (guild tag) with optional guild ID, visibility, tag and badge hash."""
 
     identity_guild_id: Optional[int]
     identity_enabled: Optional[bool]
@@ -77,14 +77,14 @@ class PrimaryGuild:
 
     @classmethod
     def _from_data(cls, data: Optional[PrimaryGuildData]) -> Optional[PrimaryGuild]:
-        """Liest das nullable Identitätsobjekt; eine ungültige Guild-ID führt zu ValueError."""
+        """Reads the nullable identity object; an invalid guild ID raises ValueError."""
         if data is None:
             return None
         return cls(utils._get_as_snowflake(data, 'identity_guild_id'), data.get('identity_enabled'),
                    data.get('tag'), data.get('badge'))
 
     def _to_dict(self) -> PrimaryGuildData:
-        """Serialisiert die Felder für intern rekonstruierte Benutzer-Payloads."""
+        """Serialises the fields for user payloads rebuilt internally."""
         return {'identity_guild_id': self.identity_guild_id, 'identity_enabled': self.identity_enabled,
                 'tag': self.tag, 'badge': self.badge}
 
@@ -181,7 +181,7 @@ class BaseUser(_BaseUser):
 
     @property
     def primary_guild(self) -> Optional[PrimaryGuild]:
-        """Server-Identität, sofern Discord ein Objekt geliefert hat."""
+        """The server identity (guild tag), if Discord sent one."""
         return self._primary_guild
     
     @property

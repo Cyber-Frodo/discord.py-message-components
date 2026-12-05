@@ -1221,7 +1221,7 @@ class BaseInteraction:
 
     @property
     def channel(self) -> Union[DMChannel, TextChannel, ThreadChannel, ForumPost, VoiceChannel, PartialMessageable]:
-        """Kanal der Interaktion; ohne vollständiges Kanalmodell ein :class:`~discord.PartialMessageable`.
+        """The channel of the interaction; a :class:`~discord.PartialMessageable` if no full channel model is available.
         """
         # TODO: I think we can remove this now
         return getattr(

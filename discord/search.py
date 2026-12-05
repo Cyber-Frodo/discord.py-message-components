@@ -1,4 +1,4 @@
-"""Suchfilter und Ergebnisse der serverweiten Discord-Nachrichtensuche."""
+"""Filters and results of Discord's guild-wide message search."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ __all__ = ('MessageSearchFilters', 'MessageSearchPage')
 
 
 class MessageSearchFilters(TypedDict, total=False):
-    """Optionale Discord-Filter; die Namen entsprechen den offiziellen Query-Parametern."""
+    """Optional Discord filters; the names match the official query parameters."""
 
     min_id: int
     max_id: int
@@ -53,25 +53,25 @@ _BOOLEAN_FILTERS = frozenset({'mention_everyone', 'pinned', 'include_nsfw'})
 def _search_params(
     content: Optional[str], limit: int, offset: int, filters: MessageSearchFilters,
 ) -> list[tuple[str, str]]:
-    """Baut Query-Paare; Typfehler, unbekannte Filter und ungültige Seitengrößen: InvalidArgument."""
+    """Builds the query pairs; wrong types, unknown filters and invalid page sizes raise InvalidArgument."""
     for key, value, low, high in (('limit', limit, 1, 25), ('offset', offset, 0, 9975)):
         if type(value) is not int or not low <= value <= high:
-            raise InvalidArgument(f'{key} muss eine Ganzzahl zwischen {low} und {high} sein.')
+            raise InvalidArgument(f'{key} must be an integer between {low} and {high}.')
     params = [('limit', str(limit)), ('offset', str(offset))]
     if content is not None:
         if not isinstance(content, str) or len(content) > 1024:
-            raise InvalidArgument('content muss Text mit höchstens 1024 Zeichen sein.')
+            raise InvalidArgument('content must be text with at most 1024 characters.')
         params.append(('content', content))
     for key, value in filters.items():
         if key not in MessageSearchFilters.__annotations__:
             raise InvalidArgument(f'Unbekannter Suchfilter: {key}')
         if key in _ARRAY_FILTERS:
             if not isinstance(value, Sequence) or isinstance(value, (str, bytes, bytearray)):
-                raise InvalidArgument(f'{key} erwartet eine Sequenz von Filterwerten.')
+                raise InvalidArgument(f'{key} expects a sequence of filter values.')
             params.extend((key, str(item)) for item in value)
         elif key in _BOOLEAN_FILTERS:
             if type(value) is not bool:
-                raise InvalidArgument(f'{key} erwartet einen booleschen Wert.')
+                raise InvalidArgument(f'{key} expects a bool.')
             params.append((key, str(value).lower()))
         else:
             params.append((key, str(value)))
@@ -80,11 +80,11 @@ def _search_params(
 
 @dataclass(frozen=True)
 class MessageSearchPage:
-    """Suchseite oder vorläufige Indexierungsantwort.
+    """A page of search results, or the preliminary "still indexing" answer.
 
-    Bei HTTP 202 gibt es keine Trefferzahl und keine Nachrichten.
-    `retry_after` enthält die empfohlene Wartezeit in Sekunden. Bei einer
-    fertigen Seite ist `retry_after` dagegen `None`.
+    With HTTP 202 there is no total and no messages.
+    `retry_after` holds the recommended wait in seconds. For a
+    finished page `retry_after` is `None`.
     """
 
     messages: Tuple[Message, ...]
@@ -95,11 +95,11 @@ class MessageSearchPage:
 
     @classmethod
     def _from_data(cls, guild: Guild, data: dict[str, Any]) -> MessageSearchPage:
-        """Liest die offizielle Erfolgs- oder Indexierungsantwort; unbekannte Antworten: InvalidData."""
+        """Reads the documented success or indexing answer; unknown answers raise InvalidData."""
         if data.get('code') == 110000 and 'retry_after' in data:
             return cls((), None, None, data.get('documents_indexed'), float(data['retry_after']))
         if 'messages' not in data or 'total_results' not in data:
-            raise InvalidData('Discord lieferte keine erkannte Nachrichtensuchantwort.')
+            raise InvalidData('Discord sent no recognised message search answer.')
 
         from .channel import PartialMessageable
         from .enums import ChannelType, try_enum

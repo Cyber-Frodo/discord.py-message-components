@@ -122,7 +122,7 @@ class MultipartParameters:
 
 
 def _encode_message_attachments(attachments, files):
-    """Liefert Uploads und Anhang-Payload; MISSING lässt das Feld unverändert."""
+    """Returns the uploads and the attachments payload; MISSING leaves the field unchanged."""
     if attachments is MISSING:
         if files is MISSING or files is None:
             return files, MISSING
@@ -140,7 +140,7 @@ def _encode_message_attachments(attachments, files):
             file_index += 1
         else:
             if item.id in seen:
-                raise InvalidArgument('Ein bestehender Anhang darf nicht doppelt angegeben werden.')
+                raise InvalidArgument('An existing attachment cannot be passed twice.')
             seen.add(item.id)
             payload.append(item._to_edit_dict())
     return files, payload
@@ -256,7 +256,7 @@ def handle_message_parameters(
 
     if poll is not None:
         if flags is not MISSING and flags.is_component_v2:
-            raise ValueError('Umfragen sind nicht mit Components V2 kombinierbar.')
+            raise ValueError('Polls cannot be combined with Components V2.')
         payload['poll'] = poll._to_dict()
 
     if thread_name is not MISSING:
@@ -766,7 +766,7 @@ class HTTPClient:
     # Message management
 
     def search_guild_messages(self, guild_id, *, params):
-        """Liest eine Suchseite einschließlich einer möglichen Indexierungsantwort."""
+        """Fetches a search page, including a possible "still indexing" answer."""
         return self.request(Route('GET', '/guilds/{guild_id}/messages/search', guild_id=guild_id), params=params)
 
     def start_private_message(self, user_id):
@@ -885,14 +885,14 @@ class HTTPClient:
         return self.request(r)
 
     def get_channel_member_permissions(self, channel_id, user_id, *, implicit=True):
-        """Liest die delegierte Kanalberechnung für ein Mitglied als JSON."""
+        """Fetches Discord's computed channel permissions for a member (JSON)."""
         return self.request(
             Route('GET', '/channels/{channel_id}/permissions/member/{user_id}', channel_id=channel_id, user_id=user_id),
             params={'implicit': str(implicit).lower()},
         )
 
     def get_channel_role_permissions(self, channel_id, role_id, *, implicit=True):
-        """Liest die delegierte Kanalberechnung für eine Rolle als JSON."""
+        """Fetches Discord's computed channel permissions for a role (JSON)."""
         return self.request(
             Route('GET', '/channels/{channel_id}/permissions/role/{role_id}', channel_id=channel_id, role_id=role_id),
             params={'implicit': str(implicit).lower()},
@@ -965,7 +965,7 @@ class HTTPClient:
         )
 
     def get_poll_answer_voters(self, channel_id, message_id, answer_id, *, limit=25, after=None):
-        """Liest eine Wählerseite; Discord-Fehler werden vom Request weitergegeben."""
+        """Fetches one page of voters; Discord errors are raised by the request."""
         params = {'limit': limit}
         if after is not None:
             params['after'] = after
@@ -974,7 +974,7 @@ class HTTPClient:
                             params=params)
 
     def expire_poll(self, channel_id, message_id):
-        """Beendet eine Umfrage und liefert den Nachrichten-Payload; bei Ablehnung HTTPException."""
+        """Ends a poll and returns the message payload; HTTPException if Discord refuses."""
         return self.request(Route('POST', '/channels/{channel_id}/polls/{message_id}/expire',
                                   channel_id=channel_id, message_id=message_id))
 
@@ -1264,7 +1264,7 @@ class HTTPClient:
         return self.request(Route('DELETE', '/stage-instances/{channel_id}', channel_id=channel_id), reason=reason)
 
     def set_voice_channel_status(self, channel_id: int, status: Optional[str], *, reason: Optional[str] = None):
-        """Sendet einen Status oder null an Discord; wirft bei Ablehnung HTTPException."""
+        """Sends a status or null to Discord; HTTPException if Discord refuses."""
         return self.request(
             Route('PUT', '/channels/{channel_id}/voice-status', channel_id=channel_id),
             json={'status': status},
@@ -1762,17 +1762,17 @@ class HTTPClient:
         return self.request(Route('GET', '/guilds/{guild_id}/roles', guild_id=guild_id))
 
     def get_guild_member_permissions(self, guild_id, user_id):
-        """Liest die serverweite Discord-Berechtigungsmaske eines Mitglieds."""
+        """Fetches Discord's guild-wide permission mask for a member."""
         return self.request(Route('GET', '/guilds/{guild_id}/permissions/member/{user_id}',
                                   guild_id=guild_id, user_id=user_id))
 
     def get_guild_role_permissions(self, guild_id, role_id):
-        """Liest die serverweite Discord-Berechtigungsmaske einer Rolle und von @everyone."""
+        """Fetches Discord's guild-wide permission mask for a role plus @everyone."""
         return self.request(Route('GET', '/guilds/{guild_id}/permissions/role/{role_id}',
                                   guild_id=guild_id, role_id=role_id))
 
     def get_guild_role_member_counts(self, guild_id):
-        """Liest die serverseitigen Mitgliederzahlen je Rolle."""
+        """Fetches the member count per role."""
         return self.request(Route('GET', '/guilds/{guild_id}/roles/member-counts', guild_id=guild_id))
 
     def edit_role(self, guild_id, role_id, *, reason=None, **fields):

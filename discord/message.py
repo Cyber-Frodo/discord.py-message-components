@@ -52,7 +52,7 @@ from .emoji import Emoji
 from .partial_emoji import PartialEmoji
 from .enums import try_enum, MessageType, ChannelType, AutoArchiveDuration, InteractionType
 from .errors import InvalidArgument, HTTPException
-from .components import ActionRow, Button, SelectMenu, BaseComponentV2, Section, TextDisplay, Thumbnail, MediaGallery, FileV2, Seperator, ContainerV2
+from .components import ActionRow, Button, SelectMenu, BaseComponentV2, Section, TextDisplay, Thumbnail, MediaGallery, FileV2, Separator, ContainerV2
 from .embeds import Embed
 from .member import Member
 from .flags import MessageFlags
@@ -646,7 +646,7 @@ class Message(Hashable, Generic[_MCH]):
         This is not stored long term within Discord's servers and is only used ephemerally.
     embeds: List[:class:`Embed`]
         A list of embeds the message has.
-    components: List[Union[:class:`~discord.ActionRow`, :class:`~discord.Section`, :class:`~discord.Section`, :class:`~discord.TextDisplay`, :class:`~discord.MediaGallery`, :class:`~discord.FileV2`, :class:`~discord.Seperator`, :class:`~discord.ContainerV2`]]:
+    components: List[Union[:class:`~discord.ActionRow`, :class:`~discord.Section`, :class:`~discord.Section`, :class:`~discord.TextDisplay`, :class:`~discord.MediaGallery`, :class:`~discord.FileV2`, :class:`~discord.Separator`, :class:`~discord.ContainerV2`]]:
         A list of components the message has.
     channel: Union[:class:`abc.Messageable`, :class:`~discord.ThreadChannel`]
         The :class:`TextChannel`, :class:`~discord.ThreadChannel` or :class:`VoiceChannel` that the message was sent from.
@@ -784,7 +784,7 @@ class Message(Hashable, Generic[_MCH]):
             10: TextDisplay,
             12: MediaGallery,
             13: FileV2,
-            14: Seperator,
+            14: Separator,
             17: ContainerV2,
         }
 

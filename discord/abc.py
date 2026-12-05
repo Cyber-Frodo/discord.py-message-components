@@ -80,7 +80,7 @@ if TYPE_CHECKING:
     from .state import ConnectionState
     from .embeds import Embed
     from .sticker import GuildSticker
-    from .components import ActionRow, Button, BaseSelect, Section, Seperator, ContainerV2, BaseComponentV2, MediaGallery, FileV2
+    from .components import ActionRow, Button, BaseSelect, Section, Separator, ContainerV2, BaseComponentV2, MediaGallery, FileV2
     from .scheduled_event import GuildScheduledEvent
     from .member import Member
     from .message import Message, MessageReference

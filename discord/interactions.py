@@ -201,7 +201,7 @@ class EphemeralMessage:
             10: TextDisplay,
             12: MediaGallery,
             13: FileV2,
-            14: Seperator,
+            14: Separator,
             17: ContainerV2,
         }
 
@@ -329,7 +329,7 @@ class EphemeralMessage:
             If ``None`` or empty, all embeds will be removed.
             
             If passed, ``embed`` does also count towards the limit of 10 embeds.
-        components: List[Union[:class:`~discord.ActionRow`, List[Union[:class:`~discord.Button`, :ref:`Select <select-like-objects>`]], :class:`~discord.Section`, :class:`~discord.Section`, :class:`~discord.TextDisplay`, :class:`~discord.MediaGallery`, :class:`~discord.FileV2`, :class:`~discord.Seperator`, :class:`~discord.ContainerV2`]]:
+        components: List[Union[:class:`~discord.ActionRow`, List[Union[:class:`~discord.Button`, :ref:`Select <select-like-objects>`]], :class:`~discord.Section`, :class:`~discord.Section`, :class:`~discord.TextDisplay`, :class:`~discord.MediaGallery`, :class:`~discord.FileV2`, :class:`~discord.Separator`, :class:`~discord.ContainerV2`]]:
             A list of components the message has.
         attachments: List[Union[:class:`Attachment`, :class:`File`]]
             A list containing previous attachments to keep as well as new files to upload.
@@ -1659,23 +1659,58 @@ class ModalSubmitInteraction(BaseInteraction):
             def _check(_c: TextInput):
                 if _c.custom_id == custom_id:
                     return _c
-        for ar in self.data.components:
-            for c in ar:
-                result = _check(c)
-                if result:
-                    return result
+        for c in self.fields:
+            result = _check(c)
+            if result:
+                return result
         return None
 
-    @property
-    def fields(self) -> List[TextInput]:
+    @utils.cached_property
+    def fields(self) -> List[Any]:
         """
-        List[:class:`~discord.TextInput`]: Returns a :class:`list` containing the fields of the :class:`~discord.Modal`.
+        All inputs of the submitted :class:`~discord.Modal`, in order.
+
+        Works for both layouts: inputs in :class:`~discord.ActionRow` (legacy) and inputs
+        wrapped in a :class:`~discord.Label` (current). :class:`~discord.TextDisplay` is not an
+        input and is left out.
+
+        What each input carries after submit:
+
+        - :class:`~discord.TextInput` -- ``value``
+        - select menus -- ``values`` (strings for :class:`~discord.SelectMenu`, resolved
+          members/users/roles/channels for the others)
+        - :class:`~discord.FileUpload` -- ``values`` (attachment ids) and ``attachments``
+        - :class:`~discord.RadioGroup` -- ``value`` (``None`` if nothing chosen)
+        - :class:`~discord.CheckboxGroup` -- ``values``
+        - :class:`~discord.Checkbox` -- ``value`` (``True``/``False``)
+
+        .. versionchanged:: 2.0
+            Supports :class:`~discord.Label` and the new modal inputs; cached.
         """
-        field_list = []
-        for ar in self.data.components:
-            for c in ar:
-                field_list.append(c)
-        return field_list
+        from .components import _component_factory, BaseSelect  # BaseSelect is TYPE_CHECKING-only at module level
+        resolved = self.data.resolved
+        inputs = []
+        for top in self.data._data.get('components', []):
+            if top.get('type') == 1:
+                children = top.get('components', [])
+            elif top.get('type') == 18:
+                children = [top['component']]
+            else:
+                continue  # TextDisplay and anything unknown: nothing submitted
+            for raw in children:
+                comp = _component_factory(dict(raw))
+                if comp is None:
+                    log.debug('Modal %s: unknown component type %s skipped', self.custom_id, raw.get('type'))
+                    continue
+                if isinstance(comp, BaseSelect):
+                    # Same wiring as for selects in messages (see ComponentInteraction).
+                    setattr(comp, '_values', raw.get('values', []))
+                    setattr(comp, '_interaction', self)
+                elif isinstance(comp, FileUpload):
+                    found = resolved.attachments if resolved else {}
+                    comp.attachments = [found[v] for v in comp.values if v in found]
+                inputs.append(comp)
+        return inputs
 
     @property
     def custom_id(self) -> str:
@@ -1787,10 +1822,14 @@ class InteractionData:
         return self._data.get('values', [])
 
     @property
-    def components(self) -> Optional[List[ActionRow]]:
+    def components(self) -> Optional[List[Union[ActionRow, Label, TextDisplay]]]:
+        # Top-level components as sent: ActionRow (legacy modal / messages),
+        # Label or TextDisplay (current modals). Was ActionRow-only until 2026-12-05,
+        # which broke on the first Label.
+        from .components import _component_factory
         c = self._data.get('components', None)
         if c:
-            return [ActionRow.from_dict(a) for a in c]
+            return [comp for comp in (_component_factory(a) for a in c) if comp is not None]
 
 
 class option_str(str):

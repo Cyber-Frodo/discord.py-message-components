@@ -66,7 +66,7 @@ if TYPE_CHECKING:
         MediaGallery as MediaGalleryPayload,
         MediaGalleryItem as MediaGalleryItemPayload,
         File as FilePayload,
-        Seperator as SeperatorPayload,
+        Separator as SeparatorPayload,
         ContainerV2 as ContainerPayload,
         UnfurledMediaItemStructur as UnfurledMediaItemStructurPayload
     )
@@ -98,8 +98,15 @@ __all__ = (
     'UnfurledMediaItemStructur',
     'MediaGallery',
     'FileV2',
+    'Separator',
     'Seperator',
-    'ContainerV2'
+    'ContainerV2',
+    'Label',
+    'FileUpload',
+    'GroupOption',
+    'RadioGroup',
+    'CheckboxGroup',
+    'Checkbox',
 )
 
 T = TypeVar('T')
@@ -153,7 +160,7 @@ class BaseComponent:
             custom_id: Union[str, int] = None,
             disabled: bool = False
     ) -> None:
-        self.custom_id = int(custom_id) if custom_id and custom_id.isdigit() else custom_id
+        self.custom_id = int(custom_id) if custom_id and str(custom_id).isdigit() else custom_id
         self.disabled = disabled
 
     @property
@@ -188,7 +195,9 @@ class BaseComponent:
     @custom_id.setter
     def custom_id(self, value: Union[str, int]):
         length = len(str(value))
-        if 1 > length > 100:
+        # Was `1 > length > 100` -- a chained comparison that is never true,
+        # so the check never fired (fixed 2026-12-05).
+        if not 1 <= length <= 100:
             raise ValueError('The custom_id must be between 1 and 100 in length; got %s' % length)
         self._custom_id = value
 
@@ -597,8 +606,11 @@ class BaseSelect(BaseComponent):
             min_values: int = 1,
             max_values: int = 1,
             disabled: bool = False,
+            required: Optional[bool] = None,
     ) -> None:
         super().__init__(custom_id=custom_id, disabled=disabled)
+        # Only meaningful in a Modal (inside a Label); None = Discord's default (True).
+        self.required: Optional[bool] = required
         self.placeholder: Optional[str] = placeholder
         self.min_values: int = min_values
         self.max_values: int = max_values
@@ -641,34 +653,51 @@ class BaseSelect(BaseComponent):
 
     @utils.cached_property
     def values(self) -> Optional[List[Any]]:
+        """Resolved objects of the chosen values (members/users, roles, channels).
+
+        ``None`` unless the select came with an interaction. Values Discord did
+        not resolve are left out.
+        """
         if not hasattr(self, '_values'):
             return None
-        values = []
         interaction = self._interaction
         resolved = interaction.data.resolved
-        getter = None
-        if self.type.UserSelect:
-            if interaction.guild:
-                def getter(v):
-                    return interaction.guild.get_member(v) or resolved.members[v] or resolved.users[v]
-            else:
-                def getter(v):
-                    return resolved.users[v]
-        elif self.type.RoleSelect:
-            def getter(v):
-                return resolved.roles.get(v)
-        elif self.type.MentionableSelect:
-            def getter(v):
-                try:
-                    return resolved.roles[v]
-                except KeyError:
-                    return interaction.guild.get_member(v) or resolved.members[v] or resolved.users[v]
-        elif self.type.ChannelSelect:
-            def getter(v):
-                return interaction.guild.get_channel(v) or resolved.channels[v] or interaction._state.get_channel(v)
+        guild = interaction.guild
 
+        # Fixed 2026-12-05: this used `if self.type.UserSelect:` etc. -- attribute
+        # access on an enum *value*, which is never the comparison it looks like.
+        # No branch matched, `getter` stayed None and every user/role/
+        # mentionable/channel select raised TypeError on `.values`.
+        def user(v):
+            member = guild.get_member(v) if guild else None
+            return member or (resolved.members.get(v) if resolved else None) or (resolved.users.get(v) if resolved else None)
+
+        def role(v):
+            return (resolved.roles.get(v) if resolved else None) or (guild.get_role(v) if guild else None)
+
+        def channel(v):
+            found = guild.get_channel(v) if guild else None
+            return found or (resolved.channels.get(v) if resolved else None) or interaction._state.get_channel(v)
+
+        kind = self.type
+        if kind == ComponentType.UserSelect:
+            getters = (user,)
+        elif kind == ComponentType.RoleSelect:
+            getters = (role,)
+        elif kind == ComponentType.MentionableSelect:
+            getters = (role, user)
+        elif kind == ComponentType.ChannelSelect:
+            getters = (channel,)
+        else:
+            return list(self._values)
+
+        values = []
         for _id in self._values:
-            values.append(getter(int(_id)))
+            for getter in getters:
+                obj = getter(int(_id))
+                if obj is not None:
+                    values.append(obj)
+                    break
         return values
 
     def update(self: Self, **kwargs) -> Self:
@@ -725,14 +754,20 @@ class BaseSelect(BaseComponent):
         return self
 
     def to_dict(self) -> SelectMenuPayload:
-        return {
+        base = {
             'type': self.type.value,
             'custom_id': str(self.custom_id),
             'min_values': self.min_values,
             'max_values': self.max_values,
             'placeholder': self.placeholder,
-            'disabled': self.disabled
         }
+        # `disabled` is an error inside a Modal, `required` only exists there.
+        # Send each only when set, so the same object works in both places.
+        if self.disabled:
+            base['disabled'] = True
+        if self.required is not None:
+            base['required'] = self.required
+        return base
 
     @classmethod
     def from_dict(cls: Type[T], data: SelectMenuPayload) -> T:
@@ -755,7 +790,8 @@ class SelectMenu(BaseSelect):
             placeholder: Optional[str] = None,
             min_values: int = 1,
             max_values: int = 1,
-            disabled: bool = False
+            disabled: bool = False,
+            required: Optional[bool] = None
     ) -> None:
         """
         Represents a `Select-Menu <https://discord.com/developers/docs/interactions/message-components#select-menus>`_
@@ -780,7 +816,8 @@ class SelectMenu(BaseSelect):
             placeholder=placeholder,
             min_values=min_values,
             max_values=max_values,
-            disabled=disabled
+            disabled=disabled,
+            required=required
         )
         self.options = options
 
@@ -902,10 +939,12 @@ class SelectMenu(BaseSelect):
     def from_dict(cls, data:SelectMenuPayload) -> SelectMenu:
         return cls(
             custom_id=data['custom_id'],
-            options=[SelectOption.from_dict(o) for o in data.pop('options')],
+            # A submitted select (modal) carries no options -- only 'values'.
+            options=[SelectOption.from_dict(o) for o in data.pop('options', [])],
             min_values=data.pop('min_values', 1),
             max_values=data.pop('max_values', 1),
             disabled=data.pop('disabled', False),
+            required=data.get('required'),
             placeholder=data.get('placeholder'),
         )
 
@@ -920,16 +959,23 @@ class Modal:
         A developer-defined identifier for the component, max 100 characters
     title: :class:`str`
         The title of the popup modal, max 45 characters
-    components: List[Union[:class:`ActionRow`, List[:class:`TextInput`], :class:`TextInput`]]
-        Between 1 and 5 (inclusive) components that make up the modal.
+    components: List[Union[:class:`Label`, :class:`TextDisplay`, :class:`ActionRow`, List[:class:`TextInput`], :class:`TextInput`]]
+        Between 1 and 5 (inclusive) top-level components.
+
+        - **Current layout (since 2025-08-25):** :class:`Label` (wrapping one input) and
+          :class:`TextDisplay` (plain text).
+        - **Legacy layout:** a :class:`TextInput` or a list of them is wrapped into an
+          :class:`ActionRow`, as before. Discord still accepts it but calls it deprecated.
+
+    .. versionchanged:: 2.0
+        Accepts :class:`Label` and :class:`TextDisplay`.
     """
     def __init__(
             self,
             title: str,
             custom_id: str,
-            components: List[Union[ActionRow, List[TextInput]]]
+            components: List[Union['Label', 'TextDisplay', ActionRow, List[TextInput], TextInput]]
     ) -> None:
-        # TODO: Add Error handling
         self.title: str = title
         self.custom_id: str = custom_id
         _components = []
@@ -939,12 +985,17 @@ class Modal:
             elif isinstance(c, TextInput):
                 c = ActionRow(c)
             _components.append(c)
-        self.components: List[ActionRow] = _components
+        self.components: List[Union['Label', 'TextDisplay', ActionRow]] = _components
 
     def to_dict(self) -> ModalPayload:
         components = []
-        for a in self.components:
-            components.extend(a.to_dict())
+        for c in self.components:
+            data = c.to_dict()
+            # ActionRow.to_dict() returns a list (one row), the others a dict.
+            if isinstance(data, list):
+                components.extend(data)
+            else:
+                components.append(data)
         return {
             'custom_id': self.custom_id,
             'title': self.title,
@@ -965,27 +1016,32 @@ class Modal:
 class TextInput(BaseComponent):
     def __init__(
             self,
-            label: str,
-            custom_id: str,
+            label: Optional[str] = None,
+            custom_id: str = None,
             style: Union[TextInputStyle, Literal[1, 2]] = 1,
             min_length: Optional[int] = None,
             max_length: Optional[int] = None,
             required: Optional[bool] = True,
             value: Optional[str] = None,
-            placeholder: Optional[str] = None
+            placeholder: Optional[str] = None,
+            id: Optional[int] = None
     ) -> None:
         """
         Represents a `TextInput <https://discord.com/developers/docs/interactions/message-components#text-inputs>`_
 
+        .. versionchanged:: 2.0
+            ``label`` is optional. Discord deprecated the Text Input's own label in favour of
+            wrapping the input in a :class:`Label` -- inside a :class:`Label` leave it ``None``.
 
         Parameters
         ----------
-        custom_id: Optional[Union[:class:`str`, :class:`int`]]
+        label: Optional[:class:`str`]
+            The label for this component, max 45 characters. Only for the legacy layout
+            (Text Input in an :class:`ActionRow`).
+        custom_id: Union[:class:`str`, :class:`int`]
             A developer-defined identifier for the input, max 100 characters
         style: Optional[Union[:class:`TextInputStyle`, :class:`int`]] = TextInputStyle.short
             The Style of the TextInput; so single- or multi-line
-        label: :class:`str`
-            The label for this component, max 45 characters
         min_length: Optional[:class:`int`]
             The minimum input length for a text input, min 0, max 4000
         max_length: Optional[:class:`int`]
@@ -996,7 +1052,11 @@ class TextInput(BaseComponent):
             A pre-filled value for this component, max 4000 characters
         placeholder: Optional[:class:`str`]
             Custom placeholder text if the input is empty, max 100 characters
+        id: Optional[:class:`int`]
+            Optional numeric component id (32 bit)
         """
+        if custom_id is None:
+            raise TypeError('TextInput needs a custom_id')
         super().__init__(custom_id=custom_id)
         self.label: Optional[str] = label
         self.style: Union[TextInputStyle, Literal[1, 2]] = try_enum(TextInputStyle, style)
@@ -1005,38 +1065,345 @@ class TextInput(BaseComponent):
         self.required: bool = required
         self.value: Optional[str] = value
         self.placeholder: Optional[str] = placeholder
-    
+        self.id: Optional[int] = id
+
     def __str__(self) -> str:
-        return self.value
-    
+        return self.value or ''
+
     def __repr__(self) -> str:
         return f"<TextInput {', '.join(['%s=%s' % (k, str(v)) for k, v in self.__dict__.items()])}>"
-    
+
     @property
     def type(self) -> ComponentType:
         return ComponentType.TextInput
 
     def to_dict(self) -> TextInputPayload:
-        return {
+        # None values are left out: Discord rejects `label: null` inside a Label.
+        data = {
             'type': 4,
-            'label': self.label,
             'custom_id': self.custom_id,
             'style': int(self.style),
+            'label': self.label,
             'min_length': self.min_length,
             'max_length': self.max_length,
             'required': self.required,
             'value': self.value,
-            'placeholder': self.placeholder
+            'placeholder': self.placeholder,
+            'id': self.id,
         }
+        return {k: v for k, v in data.items() if v is not None}
 
     @classmethod
     def from_dict(cls, data: TextInputPayload) -> TextInput:
-        new = cls.__new__(cls)
-        for attr in ('label', 'custom_id', 'style', 'min_length', 'max_length', 'required', 'value', 'placeholder'):
-            try:
-                setattr(new, attr, data[attr])
-            except KeyError:
-                continue
+        # Goes through __init__ so that every attribute exists. A submitted
+        # Text Input inside a Label carries no 'label' -- the old version
+        # left the attribute unset and `.label` raised AttributeError.
+        return cls(
+            label=data.get('label'),
+            custom_id=data['custom_id'],
+            style=data.get('style', 1),
+            min_length=data.get('min_length'),
+            max_length=data.get('max_length'),
+            required=data.get('required', True),
+            value=data.get('value'),
+            placeholder=data.get('placeholder'),
+            id=data.get('id'),
+        )
+
+
+class Label:
+    """A labelled container for exactly one input in a :class:`Modal` (component type 18).
+
+    Since 2025-08-25 this is how modal inputs are laid out: the Label carries
+    the title and description, the child carries the input. Allowed children:
+    :class:`TextInput`, :class:`SelectMenu`, :class:`UserSelect`, :class:`RoleSelect`,
+    :class:`MentionableSelect`, :class:`ChannelSelect`, :class:`FileUpload`,
+    :class:`RadioGroup`, :class:`CheckboxGroup`, :class:`Checkbox`.
+
+    Parameters
+    ----------
+    label: :class:`str`
+        Title shown above the input, max 45 characters.
+    component:
+        The single input inside this Label.
+    description: Optional[:class:`str`]
+        Smaller text below the title, max 100 characters.
+    id: Optional[:class:`int`]
+        Optional numeric component id.
+
+    .. versionadded:: 2.0
+    """
+    TYPE = ComponentType.Label
+
+    def __init__(self, label: str, component: Any, description: Optional[str] = None, id: Optional[int] = None) -> None:
+        self.label: str = label
+        self.component = component
+        self.description: Optional[str] = description
+        self.id: Optional[int] = id
+
+    def __repr__(self) -> str:
+        return f'<Label label={self.label!r} component={self.component!r}>'
+
+    def __iter__(self):
+        # Iterating a Label yields its input -- like an ActionRow yields its
+        # children -- so ModalSubmitInteraction.fields works for both layouts.
+        yield self.component
+
+    @property
+    def type(self) -> ComponentType:
+        return ComponentType.Label
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = {'type': 18, 'label': self.label, 'component': self.component.to_dict()}
+        if self.description is not None:
+            data['description'] = self.description
+        if self.id is not None:
+            data['id'] = self.id
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'Label':
+        # In a modal submit only 'type', 'id' and 'component' are present.
+        return cls(label=data.get('label'), component=_component_factory(data['component']),
+                   description=data.get('description'), id=data.get('id'))
+
+
+class FileUpload(BaseComponent):
+    """File picker in a :class:`Modal` (component type 19). Must sit inside a :class:`Label`.
+
+    After submit, :attr:`values` holds the attachment ids; the attachments
+    themselves are in :attr:`attachments` (taken from the interaction's
+    resolved data by :class:`ModalSubmitInteraction`).
+
+    Parameters
+    ----------
+    custom_id: :class:`str`
+        Developer-defined id, max 100 characters.
+    min_values: Optional[:class:`int`]
+        0-10, Discord's default 1.
+    max_values: Optional[:class:`int`]
+        1-10, Discord's default 1.
+    required: Optional[:class:`bool`]
+        Discord's default ``True``.
+    file_types: Optional[List[:class:`str`]]
+        Up to 10 filters: ``'image'``, ``'video'``, ``'audio'`` or an extension like ``'.pdf'``.
+        Only the file extension is checked.
+
+    .. versionadded:: 2.0
+    """
+
+    def __init__(self, custom_id: str, min_values: Optional[int] = None, max_values: Optional[int] = None,
+                 required: Optional[bool] = None, file_types: Optional[List[str]] = None,
+                 id: Optional[int] = None) -> None:
+        super().__init__(custom_id=custom_id)
+        self.min_values: Optional[int] = min_values
+        self.max_values: Optional[int] = max_values
+        self.required: Optional[bool] = required
+        self.file_types: Optional[List[str]] = file_types
+        self.id: Optional[int] = id
+        self.values: List[int] = []
+        self.attachments: List[Any] = []
+
+    def __repr__(self) -> str:
+        return f'<FileUpload custom_id={self.custom_id!r} values={self.values}>'
+
+    @property
+    def type(self) -> ComponentType:
+        return ComponentType.FileUpload
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = {'type': 19, 'custom_id': str(self.custom_id), 'min_values': self.min_values,
+                'max_values': self.max_values, 'required': self.required,
+                'file_types': self.file_types, 'id': self.id}
+        return {k: v for k, v in data.items() if v is not None}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'FileUpload':
+        new = cls(custom_id=data['custom_id'], min_values=data.get('min_values'), max_values=data.get('max_values'),
+                  required=data.get('required'), file_types=data.get('file_types'), id=data.get('id'))
+        new.values = [int(v) for v in data.get('values', [])]
+        return new
+
+
+class GroupOption:
+    """One option of a :class:`RadioGroup` or :class:`CheckboxGroup`.
+
+    Parameters
+    ----------
+    label: :class:`str`
+        Visible text, max 100 characters.
+    value: :class:`str`
+        Value submitted when chosen, max 100 characters.
+    description: Optional[:class:`str`]
+        Extra line below the label, max 100 characters.
+    default: :class:`bool`
+        Pre-selected.
+
+    .. versionadded:: 2.0
+    """
+
+    def __init__(self, label: str, value: str, description: Optional[str] = None, default: bool = False) -> None:
+        self.label: str = label
+        self.value: str = value
+        self.description: Optional[str] = description
+        self.default: bool = default
+
+    def __repr__(self) -> str:
+        return f'<GroupOption label={self.label!r} value={self.value!r}>'
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = {'label': self.label, 'value': self.value}
+        if self.description is not None:
+            data['description'] = self.description
+        if self.default:
+            data['default'] = True
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'GroupOption':
+        return cls(label=data['label'], value=data['value'], description=data.get('description'),
+                   default=data.get('default', False))
+
+
+class RadioGroup(BaseComponent):
+    """Single choice in a :class:`Modal` (component type 21). Must sit inside a :class:`Label`.
+
+    After submit, :attr:`value` holds the chosen option's value, or ``None``.
+
+    Parameters
+    ----------
+    custom_id: :class:`str`
+        Developer-defined id, max 100 characters.
+    options: List[:class:`GroupOption`]
+        2-10 options.
+    required: Optional[:class:`bool`]
+        Discord's default ``True``.
+
+    .. versionadded:: 2.0
+    """
+
+    def __init__(self, custom_id: str, options: List[GroupOption] = None, required: Optional[bool] = None,
+                 id: Optional[int] = None) -> None:
+        super().__init__(custom_id=custom_id)
+        self.options: List[GroupOption] = list(options or [])
+        self.required: Optional[bool] = required
+        self.id: Optional[int] = id
+        self.value: Optional[str] = None
+
+    def __repr__(self) -> str:
+        return f'<RadioGroup custom_id={self.custom_id!r} value={self.value!r}>'
+
+    @property
+    def type(self) -> ComponentType:
+        return ComponentType.RadioGroup
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = {'type': 21, 'custom_id': str(self.custom_id), 'options': [o.to_dict() for o in self.options],
+                'required': self.required, 'id': self.id}
+        return {k: v for k, v in data.items() if v is not None}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'RadioGroup':
+        new = cls(custom_id=data['custom_id'], options=[GroupOption.from_dict(o) for o in data.get('options', [])],
+                  required=data.get('required'), id=data.get('id'))
+        new.value = data.get('value')
+        return new
+
+
+class CheckboxGroup(BaseComponent):
+    """Multiple choice in a :class:`Modal` (component type 22). Must sit inside a :class:`Label`.
+
+    After submit, :attr:`values` holds the chosen values (``[]`` if none).
+
+    Parameters
+    ----------
+    custom_id: :class:`str`
+        Developer-defined id, max 100 characters.
+    options: List[:class:`GroupOption`]
+        1-10 options.
+    min_values: Optional[:class:`int`]
+        0-10, Discord's default 1. Must be at least 1 unless ``required=False``.
+    max_values: Optional[:class:`int`]
+        1-10, Discord's default: number of options.
+    required: Optional[:class:`bool`]
+        Discord's default ``True``.
+
+    .. versionadded:: 2.0
+    """
+
+    def __init__(self, custom_id: str, options: List[GroupOption] = None, min_values: Optional[int] = None,
+                 max_values: Optional[int] = None, required: Optional[bool] = None, id: Optional[int] = None) -> None:
+        super().__init__(custom_id=custom_id)
+        self.options: List[GroupOption] = list(options or [])
+        self.min_values: Optional[int] = min_values
+        self.max_values: Optional[int] = max_values
+        self.required: Optional[bool] = required
+        self.id: Optional[int] = id
+        self.values: List[str] = []
+
+    def __repr__(self) -> str:
+        return f'<CheckboxGroup custom_id={self.custom_id!r} values={self.values}>'
+
+    @property
+    def type(self) -> ComponentType:
+        return ComponentType.CheckboxGroup
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = {'type': 22, 'custom_id': str(self.custom_id), 'options': [o.to_dict() for o in self.options],
+                'min_values': self.min_values, 'max_values': self.max_values, 'required': self.required,
+                'id': self.id}
+        return {k: v for k, v in data.items() if v is not None}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'CheckboxGroup':
+        new = cls(custom_id=data['custom_id'], options=[GroupOption.from_dict(o) for o in data.get('options', [])],
+                  min_values=data.get('min_values'), max_values=data.get('max_values'),
+                  required=data.get('required'), id=data.get('id'))
+        new.values = list(data.get('values', []))
+        return new
+
+
+class Checkbox(BaseComponent):
+    """A single yes/no box in a :class:`Modal` (component type 23). Must sit inside a :class:`Label`.
+
+    Cannot be required (Discord); for "must accept" use a :class:`CheckboxGroup`
+    with one option. After submit, :attr:`value` is ``True`` or ``False``.
+
+    Parameters
+    ----------
+    custom_id: :class:`str`
+        Developer-defined id, max 100 characters.
+    default: :class:`bool`
+        Starts checked.
+
+    .. versionadded:: 2.0
+    """
+
+    def __init__(self, custom_id: str, default: bool = False, id: Optional[int] = None) -> None:
+        super().__init__(custom_id=custom_id)
+        self.default: bool = default
+        self.id: Optional[int] = id
+        self.value: Optional[bool] = None
+
+    def __repr__(self) -> str:
+        return f'<Checkbox custom_id={self.custom_id!r} value={self.value!r}>'
+
+    @property
+    def type(self) -> ComponentType:
+        return ComponentType.Checkbox
+
+    def to_dict(self) -> Dict[str, Any]:
+        data = {'type': 23, 'custom_id': str(self.custom_id)}
+        if self.default:
+            data['default'] = True
+        if self.id is not None:
+            data['id'] = self.id
+        return data
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> 'Checkbox':
+        new = cls(custom_id=data['custom_id'], default=data.get('default', False), id=data.get('id'))
+        new.value = data.get('value')
         return new
 
 
@@ -1099,14 +1466,16 @@ class UserSelect(BaseSelect):
             min_values: int = 1,
             max_values: int = 1,
             disabled: bool = False,
-            default_values: Optional[List[Union[User, Member, abc.Snowflake, int, str, SelectDefaultValue]]] = None
+            default_values: Optional[List[Union[User, Member, abc.Snowflake, int, str, SelectDefaultValue]]] = None,
+            required: Optional[bool] = None
     ) -> None:
         super().__init__(
             custom_id=custom_id,
             placeholder=placeholder,
             min_values=min_values,
             max_values=max_values,
-            disabled=disabled
+            disabled=disabled,
+            required=required
         )
         self.default_values = default_values
 
@@ -1160,6 +1529,7 @@ class UserSelect(BaseSelect):
             min_values=data.get('min_values', 1),
             max_values=data.get('max_values', 1),
             disabled=data.get('disabled', False),
+            required=data.get('required'),
             default_values=[SelectDefaultValue.from_dict(v) for v in data.get('default_values', [])]
         )
 
@@ -1185,14 +1555,16 @@ class RoleSelect(BaseSelect):
             min_values: int = 1,
             max_values: int = 1,
             disabled: bool = False,
-            default_values: Optional[List[Union[User, Member, abc.Snowflake, int, str, SelectDefaultValue]]] = None
+            default_values: Optional[List[Union[User, Member, abc.Snowflake, int, str, SelectDefaultValue]]] = None,
+            required: Optional[bool] = None
     ) -> None:
         super().__init__(
             custom_id=custom_id,
             placeholder=placeholder,
             min_values=min_values,
             max_values=max_values,
-            disabled=disabled
+            disabled=disabled,
+            required=required
         )
         self.default_values = default_values
 
@@ -1246,6 +1618,7 @@ class RoleSelect(BaseSelect):
             min_values=data.get('min_values', 1),
             max_values=data.get('max_values', 1),
             disabled=data.get('disabled', False),
+            required=data.get('required'),
             default_values=[SelectDefaultValue.from_dict(v) for v in data.get('default_values', [])]
         )
 
@@ -1272,14 +1645,16 @@ class MentionableSelect(BaseSelect):
             min_values: int = 1,
             max_values: int = 1,
             disabled: bool = False,
-            default_values: Optional[List[Union[User, Member, Role, SelectDefaultValue]]] = None
+            default_values: Optional[List[Union[User, Member, Role, SelectDefaultValue]]] = None,
+            required: Optional[bool] = None
     ) -> None:
         super().__init__(
             custom_id=custom_id,
             placeholder=placeholder,
             min_values=min_values,
             max_values=max_values,
-            disabled=disabled
+            disabled=disabled,
+            required=required
         )
         self.default_values = default_values
 
@@ -1332,6 +1707,7 @@ class MentionableSelect(BaseSelect):
             min_values=data.get('min_values', 1),
             max_values=data.get('max_values', 1),
             disabled=data.get('disabled', False),
+            required=data.get('required'),
             default_values=[SelectDefaultValue.from_dict(v) for v in data.get('default_values', [])]
         )
 
@@ -1362,14 +1738,16 @@ class ChannelSelect(BaseSelect):
             placeholder: Optional[str] = None,
             min_values: int = 1,
             max_values: int = 1,
-            disabled: bool = False
+            disabled: bool = False,
+            required: Optional[bool] = None
     ) -> None:
         super().__init__(
             custom_id=custom_id,
             placeholder=placeholder,
             min_values=min_values,
             max_values=max_values,
-            disabled=disabled
+            disabled=disabled,
+            required=required
         )
         self.channel_types = channel_types
         self.default_values = default_values
@@ -1444,6 +1822,7 @@ class ChannelSelect(BaseSelect):
             min_values=data.get('min_values', 1),
             max_values=data.get('max_values', 1),
             disabled=data.get('disabled', False),
+            required=data.get('required'),
             default_values=[SelectDefaultValue.from_dict(v) for v in data.get('default_values', [])]
         )
 
@@ -1940,7 +2319,8 @@ class TextDisplay(BaseComponentV2):
         if data['type'] != cls.TYPE.value:
             raise ValueError(f"Invalid type for {cls.__name__}. Expected {cls.TYPE.value}, got {data.get('type')}")
         return cls(
-            content=data['content'],
+            # A TextDisplay echoed back in a modal submit has only 'type' and 'id'.
+            content=data.get('content', ''),
             id=data.get('id')
         )
 
@@ -2167,8 +2547,8 @@ class FileV2(BaseComponentV2):
             id=data.get('id')
         )
 
-class Seperator(BaseComponentV2):
-    TYPE = ComponentType.Seperator
+class Separator(BaseComponentV2):
+    TYPE = ComponentType.Separator
 
     def __init__(
         self,
@@ -2177,7 +2557,7 @@ class Seperator(BaseComponentV2):
         id: Optional[int] = None
     ) -> None:
         """
-        Represents a Seperator for V2 components.
+        Represents a Separator for V2 components.
 
         Parameters
         ----------
@@ -2196,13 +2576,13 @@ class Seperator(BaseComponentV2):
         self.id = id
 
     def __repr__(self) -> str:
-        return f'<Seperator divider={self.divider} spacing={self.spacing}>'
+        return f'<Separator divider={self.divider} spacing={self.spacing}>'
 
     @property
     def type(self) -> ComponentType:
         return self.TYPE
 
-    def to_dict(self) -> SeperatorPayload:
+    def to_dict(self) -> SeparatorPayload:
         payload = {
             'type': self.type.value,
             'divider': self.divider,
@@ -2213,7 +2593,7 @@ class Seperator(BaseComponentV2):
         return payload
 
     @classmethod
-    def from_dict(cls, data: SeperatorPayload) -> 'Seperator':
+    def from_dict(cls, data: SeparatorPayload) -> 'Separator':
         if data['type'] != cls.TYPE.value:
             raise ValueError(f"Invalid type for {cls.__name__}. Expected {cls.TYPE.value}, got {data.get('type')}")
         return cls(
@@ -2222,12 +2602,17 @@ class Seperator(BaseComponentV2):
             id=data.get('id')
         )
 
+
+# Until 2026-12-05 this class was only available as `Seperator` (typo from
+# this fork). The old name stays as an alias so existing bots keep working.
+Seperator = Separator
+
 class ContainerV2(BaseComponentV2):
     TYPE = ComponentType.Container
 
     def __init__(
         self,
-        components: List[Union['ActionRow', 'TextDisplay', 'Section', 'MediaGallery', 'Seperator', 'FileV2']],
+        components: List[Union['ActionRow', 'TextDisplay', 'Section', 'MediaGallery', 'Separator', 'FileV2']],
         accent_color: Optional[int] = None,
         spoiler: bool = False,
         id: Optional[int] = None
@@ -2237,7 +2622,7 @@ class ContainerV2(BaseComponentV2):
 
         Parameters
         ----------
-        components: List[Union[:class:`ActionRow`, :class:`TextDisplay`, :class:`Section`, :class:`MediaGallery`, :class:`Seperator`, :class:`FileV2`]]
+        components: List[Union[:class:`ActionRow`, :class:`TextDisplay`, :class:`Section`, :class:`MediaGallery`, :class:`Separator`, :class:`FileV2`]]
             The contained components.
         accent_color: Optional[:class:`int`]
             Accent color.
@@ -2308,9 +2693,19 @@ def _component_factory(data: Union[ActionRowPayload, Component, ThumbnailPayload
     elif component_type == 12:
         return MediaGallery.from_dict(data)
     elif component_type == 13:
-        return File.from_dict(data)
+        return FileV2.from_dict(data)
     elif component_type == 14:
-        return Seperator.from_dict(data)
+        return Separator.from_dict(data)
     elif component_type == 17:
         return ContainerV2.from_dict(data)
+    elif component_type == 18:
+        return Label.from_dict(data)
+    elif component_type == 19:
+        return FileUpload.from_dict(data)
+    elif component_type == 21:
+        return RadioGroup.from_dict(data)
+    elif component_type == 22:
+        return CheckboxGroup.from_dict(data)
+    elif component_type == 23:
+        return Checkbox.from_dict(data)
     return None

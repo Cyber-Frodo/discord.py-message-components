@@ -52,7 +52,7 @@ from .file import File
 from .enums import Locale
 from .gateway import DiscordClientWebSocketResponse
 from .mentions import AllowedMentions
-from .components import ActionRow, Button, BaseSelect, Section, Seperator, ContainerV2, MediaGallery, FileV2, TextDisplay, BaseComponentV2
+from .components import ActionRow, Button, BaseSelect, Section, Separator, ContainerV2, MediaGallery, FileV2, TextDisplay, BaseComponentV2
 from . import __version__, utils
 
 if TYPE_CHECKING:
@@ -169,7 +169,7 @@ def handle_message_parameters(
                 elif isinstance(component, list):
                     _components.extend(ActionRow(*[obj for obj in component]).to_dict())
                     action_row_count += 1
-                elif isinstance(component, (Section, TextDisplay, MediaGallery, FileV2, Seperator)):
+                elif isinstance(component, (Section, TextDisplay, MediaGallery, FileV2, Separator)):
                     _components.append(component.to_dict())
                     v2_count += 1
                 elif isinstance(component, ContainerV2):
@@ -335,7 +335,7 @@ def handle_interaction_message_parameters(
                 elif isinstance(component, list):
                     _components.extend(ActionRow(*[obj for obj in component]).to_dict())
                     action_row_count += 1
-                elif isinstance(component, (Section, TextDisplay, MediaGallery, FileV2, Seperator)):
+                elif isinstance(component, (Section, TextDisplay, MediaGallery, FileV2, Separator)):
                     _components.append(component.to_dict())
                     v2_count += 1
                 elif isinstance(component, ContainerV2):

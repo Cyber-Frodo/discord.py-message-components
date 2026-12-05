@@ -57,7 +57,7 @@ __all__ = (
     'Thumbnail',
     'MediaGallery',
     'FileV2',
-    'Seperator',
+    'Separator',
     'ContainerV2',
     'MessageComponent',
     'Attachment',
@@ -225,22 +225,25 @@ class FileV2(TypedDict):
     spoiler: Optional[bool]
 
 
-class Seperator(TypedDict):
+class Separator(TypedDict):
     type: Literal[14]
     id: Optional[int]
     divider: Optional[bool]
     spacing: Optional[int]
 
 
+
+Seperator = Separator  # old misspelling
+
 class ContainerV2(TypedDict):
     type: Literal[17]
     id: Optional[int]
-    components: List[ActionRow, TextDisplay, Section, MediaGallery, FileV2, Seperator]
+    components: List[ActionRow, TextDisplay, Section, MediaGallery, FileV2, Separator]
     accent_color: Optional[int]
     spoiler: Optional[bool]
 
 
-MessageComponent = Union[Button, SelectMenu, TextInput, Section, TextDisplay, MediaGallery, FileV2, Seperator, ContainerV2]
+MessageComponent = Union[Button, SelectMenu, TextInput, Section, TextDisplay, MediaGallery, FileV2, Separator, ContainerV2]
 
 
 class Attachment(TypedDict):

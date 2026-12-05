@@ -2,7 +2,7 @@
 
 # Module map
 
-All **95 modules** under `discord/`, **65,709 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **95 modules** under `discord/`, **66,157 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -24,13 +24,13 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`automod`](#discordautomod) | 820 | AutoMod rules, trigger metadata, actions and the action-execution event payload. `AutoModAction.to_dict()` is broken (see CLAUDE.md). |
 | [`backoff`](#discordbackoff) | 86 | Exponential backoff with jitter for gateway reconnect attempts. |
 | [`channel`](#discordchannel) | 4,188 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
-| [`client`](#discordclient) | 3,404 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
+| [`client`](#discordclient) | 3,409 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
 | [`colour`](#discordcolour) | 269 | `Colour` (alias `Color`) with RGB helpers and Discord's named palette. |
-| [`components`](#discordcomponents) | 2,316 | Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...). |
+| [`components`](#discordcomponents) | 2,711 | Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...). |
 | [`context_managers`](#discordcontext_managers) | 67 | `Typing` -- the context manager behind `async with channel.typing()`; re-triggers the typing indicator every 5 s. |
 | [`embeds`](#discordembeds) | 684 | `Embed` builder and the proxy objects that expose its sub-fields. |
 | [`emoji`](#discordemoji) | 262 | Custom guild emojis (`Emoji`): edit, delete, URL. |
-| [`enums`](#discordenums) | 1,235 | Every enum of the API (channel types, component types, button styles, interaction types, ...) on a custom fast `Enum` implementation, plus `try_enum()` for unknown values. |
+| [`enums`](#discordenums) | 1,241 | Every enum of the API (channel types, component types, button styles, interaction types, ...) on a custom fast `Enum` implementation, plus `try_enum()` for unknown values. |
 | [`errors`](#discorderrors) | 345 | The library's exception hierarchy: HTTP errors (`Forbidden`, `NotFound`, ...), gateway errors, privileged-intent errors, component validation errors. |
 | [`ext.commands`](#discordextcommands) | 20 | Package entry point of the prefix-command framework; re-exports bot, cogs, converters, checks, cooldowns, errors and help. |
 | [`ext.commands._types`](#discordextcommands_types) | 30 | Internal type aliases for `ext.commands` (check and hook callables). |
@@ -50,7 +50,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`guild`](#discordguild) | 4,020 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
 | [`http`](#discordhttp) | 2,045 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
 | [`integrations`](#discordintegrations) | 439 | Guild integrations (Twitch/YouTube/bot integrations) and their applications and accounts. |
-| [`interactions`](#discordinteractions) | 1,956 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
+| [`interactions`](#discordinteractions) | 1,995 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
 | [`invite`](#discordinvite) | 471 | `Invite` and the partial guild/channel objects an invite carries. |
 | [`iterators`](#discorditerators) | 1,245 | Async iterators that page through REST results: message history, reactions, audit log, guilds, members, bans, threads, event users, entitlements. |
 | [`member`](#discordmember) | 1,231 | `Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`. |
@@ -94,7 +94,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`types.guild`](#discordtypesguild) | 369 | TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and soundboard payloads. |
 | [`types.integration`](#discordtypesintegration) | 100 | TypedDicts: integration payloads. |
 | [`types.interaction`](#discordtypesinteraction) | 164 | TypedDicts: interaction payloads and their data. |
-| [`types.message`](#discordtypesmessage) | 421 | TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2. |
+| [`types.message`](#discordtypesmessage) | 424 | TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2. |
 | [`types.monetization`](#discordtypesmonetization) | 92 | TypedDicts: SKU, entitlement and subscription payloads. |
 | [`types.snowflake`](#discordtypessnowflake) | 47 | TypedDicts: snowflake aliases. |
 | [`types.sticker`](#discordtypessticker) | 81 | TypedDicts: sticker payloads. |
@@ -316,7 +316,7 @@ All channel types: text, thread, voice, stage, category, DM, group DM, forum (wi
 
 ### `discord.client`
 
-`discord/client.py` · 3,404 lines
+`discord/client.py` · 3,409 lines
 
 The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods.
 
@@ -342,7 +342,7 @@ The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_
 
 ### `discord.components`
 
-`discord/components.py` · 2,316 lines
+`discord/components.py` · 2,711 lines
 
 Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...).
 
@@ -356,6 +356,12 @@ Message components: buttons, all select menus, modals and text inputs, action ro
 | `SelectMenu` | `BaseSelect` | -- |
 | `Modal` | -- | Represents a `Modal <https://discord.com/developers/docs/interactions/receiving-and-responding#interaction-response-object-modal>`_ |
 | `TextInput` | `BaseComponent` | -- |
+| `Label` | -- | A labelled container for exactly one input in a `Modal` (component type 18). |
+| `FileUpload` | `BaseComponent` | File picker in a `Modal` (component type 19). Must sit inside a `Label`. |
+| `GroupOption` | -- | One option of a `RadioGroup` or `CheckboxGroup`. |
+| `RadioGroup` | `BaseComponent` | Single choice in a `Modal` (component type 21). Must sit inside a `Label`. |
+| `CheckboxGroup` | `BaseComponent` | Multiple choice in a `Modal` (component type 22). Must sit inside a `Label`. |
+| `Checkbox` | `BaseComponent` | A single yes/no box in a `Modal` (component type 23). Must sit inside a `Label`. |
 | `SelectDefaultValue` | -- | -- |
 | `UserSelect` | `BaseSelect` | Very similar to `SelectMenu` but you can select from a list of `Member`/`User` |
 | `RoleSelect` | `BaseSelect` | Very similar to `SelectMenu` but you can select from a list of `Role` |
@@ -369,7 +375,7 @@ Message components: buttons, all select menus, modals and text inputs, action ro
 | `MediaGalleryItemStructure` | -- | -- |
 | `MediaGallery` | `BaseComponentV2` | -- |
 | `FileV2` | `BaseComponentV2` | -- |
-| `Seperator` | `BaseComponentV2` | -- |
+| `Separator` | `BaseComponentV2` | -- |
 | `ContainerV2` | `BaseComponentV2` | -- |
 
 - **Imports:** `discord`, `abc`, `emoji`, `enums`, `errors`, `partial_emoji`, `utils`
@@ -417,7 +423,7 @@ Custom guild emojis (`Emoji`): edit, delete, URL.
 
 ### `discord.enums`
 
-`discord/enums.py` · 1,235 lines
+`discord/enums.py` · 1,241 lines
 
 Every enum of the API (channel types, component types, button styles, interaction types, ...) on a custom fast `Enum` implementation, plus `try_enum()` for unknown values.
 
@@ -873,7 +879,7 @@ Guild integrations (Twitch/YouTube/bot integrations) and their applications and 
 
 ### `discord.interactions`
 
-`discord/interactions.py` · 1,956 lines
+`discord/interactions.py` · 1,995 lines
 
 Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...).
 
@@ -1630,7 +1636,7 @@ TypedDicts: interaction payloads and their data.
 
 ### `discord.types.message`
 
-`discord/types/message.py` · 421 lines
+`discord/types/message.py` · 424 lines
 
 TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2.
 
@@ -1649,7 +1655,7 @@ TypedDicts: message, attachment, embed, reaction and all component payloads incl
 | `MediaGalleryItem` | `TypedDict` | -- |
 | `MediaGallery` | `TypedDict` | -- |
 | `FileV2` | `TypedDict` | -- |
-| `Seperator` | `TypedDict` | -- |
+| `Separator` | `TypedDict` | -- |
 | `ContainerV2` | `TypedDict` | -- |
 | `Attachment` | `TypedDict` | -- |
 | `PartialMessage` | `TypedDict` | -- |

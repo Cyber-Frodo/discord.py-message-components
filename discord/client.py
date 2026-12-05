@@ -978,6 +978,12 @@ class Client:
         """
         if self._closed:
             return
+        # Set the flag FIRST. It used to be set only after http.close(); in that
+        # window the poll loop in connect() saw the socket close, found
+        # is_closed() still False, tried to reconnect with the already closed
+        # session and died with "RuntimeError: Session is closed" (live test
+        # 2026-12-05, every close() from inside an event handler).
+        self._closed = True
 
         for voice in self.voice_clients:
             try:
@@ -989,7 +995,6 @@ class Client:
         await self.http.close()
         if self._auto_update_checker:
             await self._auto_update_checker.close()
-        self._closed = True
 
         if self.ws is not None and self.ws.open:
             await self.ws.close(code=1000)

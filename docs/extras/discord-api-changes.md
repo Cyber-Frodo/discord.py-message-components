@@ -40,11 +40,11 @@ plus the upload limit. Priority 2 is open.
 | Date | Feature | In the fork |
 | --- | --- | --- |
 | 2025-04-22 / 04-29 | Components V2, 40-component limit | **Yes** — [components-v2.md](components-v2.md) |
-| 2025-08-25 | **`Label`** component in modals; `TextInput` inside a `Label`; `ActionRow`+`TextInput` deprecated; `required` on string selects | **No** |
-| 2025-09-10 | User/role/mentionable/channel selects and `TextDisplay` in modals | **No** — `Modal.__init__` wraps everything into `ActionRow`s of `TextInput`s |
-| 2025-10-15 | **File Upload** component in modals (0–10 files) | **No** |
-| 2026-02-12 | **Radio group, checkbox group, checkbox** in modals | **No** |
-| 2026-08-05 | File-type filter for file upload and `ATTACHMENT` options | **No** |
+| 2025-08-25 | **`Label`** component in modals; `TextInput` inside a `Label`; `ActionRow`+`TextInput` deprecated; `required` on string selects | **Yes, live-tested 2026-12-05** — [modals.md](modals.md) |
+| 2025-09-10 | User/role/mentionable/channel selects and `TextDisplay` in modals | **Yes, live-tested 2026-12-05** |
+| 2025-10-15 | **File Upload** component in modals (0–10 files) | **Yes, live-tested 2026-12-05** (image upload) |
+| 2026-02-12 | **Radio group, checkbox group, checkbox** in modals | **Yes, live-tested 2026-12-05** |
+| 2026-08-05 | File-type filter for file upload and `ATTACHMENT` options | **File upload: yes** (`file_types`); `ATTACHMENT` option: no |
 | 2025-07-02 | **Gradient role colours** (`colors` object, `color` deprecated), guild tags (`primary_guild` on users) | **No** |
 | 2025-09-10 | Bot member profile: `banner`, `avatar`, `bio` via modify current member | **No** |
 | 2026-04-20 | **Voice channel status** `PUT /channels/{id}/voice-status`, `SET_VOICE_CHANNEL_STATUS` `1 << 48`, opcode 43, two gateway events | permission **yes**; route commented out in `http.py`; events **no** |
@@ -62,9 +62,8 @@ plus the upload limit. Priority 2 is open.
 | 2026-09-03 | upload limit 20 MiB (was 10) | **Fixed 2026-12-05** — `Guild.filesize_limit` reported **8 MiB** for boost tier 0 and 1; now 20 MiB |
 | earlier, before the fork point | **Polls**, message forwarding as an object (`message_snapshots`) | **No** — only the flag `has_snapshot` |
 
-Numeric component type ids for the new modal components are **not** in the
-change-log text; they must be taken from the component reference before
-implementing, not guessed.
+Component type ids were taken from the official component reference
+(18 Label, 19 File Upload, 21 Radio Group, 22 Checkbox Group, 23 Checkbox).
 
 ## Not relevant for a bot library
 

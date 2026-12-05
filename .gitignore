@@ -25,3 +25,9 @@ workspace.xml
 #   ist sie allerdings NICHT da; sie liegt dann nur im Vault unter
 #   `10-Projekte/Discord-Bibliothek/Befehle/`.
 .claude/
+
+# Live-test credentials (tools/live_test/.env) -- never commit tokens
+.env
+*.env
+!.env.example
+tools/live_test/last_run.json

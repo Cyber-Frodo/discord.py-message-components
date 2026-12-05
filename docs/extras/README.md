@@ -17,6 +17,7 @@ synced with its origin. What lives here survives that.
 | [events-and-routes.md](events-and-routes.md) | Every gateway event the library handles and what it dispatches; every REST route | **generated** |
 | [discord-api-changes.md](discord-api-changes.md) | Discord API changes since the fork point and what is still missing | hand |
 | [components-v2.md](components-v2.md) | Components V2 | hand |
+| [modals.md](modals.md) | Modals: `Label`, file upload, radio, checkbox — live-tested | hand |
 | [soundboard.md](soundboard.md) | Soundboard sounds, methods and events | hand |
 | [voice-dave.md](voice-dave.md) | Voice after Discord's encryption changes (DAVE) | hand |
 | [flags-and-enums.md](flags-and-enums.md) | New flags, enums, application emojis | hand |
@@ -79,15 +80,15 @@ git diff --stat $B -- discord | tail -1
 > py -m pip install -U "git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 > ```
 >
-> On the Pi, both bots (ELYX and the CoC bot) run as root on the **global**
-> `/usr/bin/python3.11` — there is no venv. One install therefore always
+> On the Pi, both bots (ELYX and the CoC bot) run on the **global**
+> Python 3.11 — there is no venv. One install therefore always
 > changes **both** bots. Measured 2026-12-05.
 
 ## Known pitfalls
 
 | Issue | Where |
 | --- | --- |
-| `Seperator` is misspelled (missing an `a`) | [components-v2.md](components-v2.md) |
+| `Seperator` was misspelled — since 2026-12-05 `Separator`, old name kept as alias | [components-v2.md](components-v2.md) |
 | A gateway parser that raises stops the whole client (`Client.connect` does not catch e.g. `KeyError`) | [architecture.md](architecture.md#from-the-gateway-to-on_event), [soundboard.md](soundboard.md) |
 | `custom_id` patterns use `re.match` — anchor them with `^…$` | [architecture.md](architecture.md#custom_id-routing--the-reason-this-fork-exists) |
 | Command sync only with `Client(sync_commands=True)` | [architecture.md](architecture.md#startup-from-run-to-on_ready) |

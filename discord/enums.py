@@ -334,8 +334,14 @@ class ComponentType(Enum):
     Thumbnail         = 11
     MediaGallery      = 12
     File              = 13
-    Seperator         = 14
+    Separator         = 14
+    Seperator         = 14  # old misspelling, kept as alias (the first name wins: str() gives 'Separator')
     Container         = 17
+    Label             = 18
+    FileUpload        = 19
+    RadioGroup        = 21
+    CheckboxGroup     = 22
+    Checkbox          = 23
 
     def __str__(self):
         return getattr(self, 'name')

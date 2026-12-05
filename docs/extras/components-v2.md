@@ -47,7 +47,12 @@ if components and all(isinstance(c, BaseComponentV2) for c in components):
 
 ## Four pitfalls, all hit in production
 
-> **1. `Seperator` is misspelled.**
+> **1. `Seperator` was misspelled — fixed 2026-12-05.**
+> The class is now `Separator` (also `ComponentType.Separator`, and `str()` gives
+> `'Separator'`). `Seperator` stays as an alias, so existing code keeps working.
+> The text below is the original note.
+>
+> **`Seperator` is misspelled.**
 > One `a` is missing. `discord.Separator` (the correct spelling) does **not**
 > exist and raises `AttributeError`.
 >

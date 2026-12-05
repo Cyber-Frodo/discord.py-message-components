@@ -35,7 +35,7 @@ Datei bleibt deutsch.
   ⚠ **Nie** den Installationsbefehl von mccoderpy benutzen — er ersetzt den
   Fork durch die Ursprungsfassung, und `ContainerV2` fehlt danach (der CoC-Bot
   stirbt erst zur Laufzeit).
-- **Pi:** beide Bots laufen als root mit dem **globalen** `/usr/bin/python3.11`,
+- **Pi:** beide Bots laufen mit dem **globalen** Python 3.11,
   kein venv. Eine Installation trifft immer **beide**. Vorher Tar-Sicherung,
   dann Haupt-PC zuerst.
 

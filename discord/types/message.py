@@ -275,6 +275,7 @@ class EmbedFooter(TypedDict):
 
 
 class EmbedImage(TypedDict):
+    flags: NotRequired[int]
     url: str
     proxy_url: NotRequired[str]
     height: NotRequired[int]
@@ -289,6 +290,7 @@ class EmbedThumbnail(TypedDict):
 
 
 class EmbedVideo(TypedDict):
+    flags: NotRequired[int]
     url: NotRequired[str]
     proxy_url: NotRequired[str]
     height: NotRequired[int]
@@ -314,6 +316,7 @@ class EmbedField(TypedDict):
 
 
 class Embed(TypedDict):
+    flags: NotRequired[int]
     title: NotRequired[str]
     type: EmbedType
     description: NotRequired[str]

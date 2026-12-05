@@ -77,11 +77,16 @@ class PartialInteractionGuild(TypedDict):
     features: List[str]
 
 
+class ResolvedChannel(PartialChannel):
+    permissions: NotRequired[str]
+    app_permissions: NotRequired[str]
+
+
 class ResolvedData(TypedDict):
     users: NotRequired[Dict[SnowflakeID, BaseUser]]
     members: NotRequired[Dict[SnowflakeID, PartialMember]]
     roles: NotRequired[Dict[SnowflakeID, Role]]
-    channels: NotRequired[Dict[SnowflakeID, PartialChannel]]
+    channels: NotRequired[Dict[SnowflakeID, ResolvedChannel]]
     messages: NotRequired[Dict[SnowflakeID, PartialMessage]]
     attachments: NotRequired[Dict[SnowflakeID, Attachment]]
 

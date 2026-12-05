@@ -707,7 +707,7 @@ class PartialAppInfo:
         self.bot_public: bool = data['bot_public']
         self.bot_require_code_grant: bool = data['bot_require_code_grant']
         self.tags: List[str] = data.get('tags', [])
-        self._flags = data.get('flags', 0)
+        self._flags = ApplicationFlags._from_application_data(data).value
         self.verify_key = data['verify_key']
 
     def __repr__(self) -> str:

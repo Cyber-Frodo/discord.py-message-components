@@ -213,7 +213,7 @@ Every `on_*` event the library can fire, and where it is dispatched. Events disp
 
 ## REST routes
 
-**179** routes.
+**187** routes.
 
 Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com/api/v10`, changed by `Client(gateway_version=...)`).
 
@@ -268,6 +268,7 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | PATCH | `/guilds/{guild_id}/members/{user_id}` | `guild_voice_state()` |
 | PATCH | `/users/@me` | `edit_profile()` |
 | PATCH | `/guilds/{guild_id}/members/@me/nick` | `change_my_nickname()` |
+| PATCH | `/guilds/{guild_id}/members/@me` | `edit_my_member()` |
 | PATCH | `/guilds/{guild_id}/members/{user_id}` | `change_nickname()` |
 | PATCH | `/guilds/{guild_id}/voice-states/@me` | `edit_my_voice_state()` |
 | PATCH | `/guilds/{guild_id}/voice-states/{user_id}` | `edit_voice_state()` |
@@ -333,6 +334,13 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | GET | `/guilds/{guild_id}/audit-logs` | `get_audit_logs()` |
 | GET | `/guilds/{guild_id}/widget.json` | `get_widget()` |
 | POST | `/channels/{channel_id}/invites` | `create_invite()` |
+| GET | `/invites/{invite_code}/target-users` | `get_invite_target_users()` |
+| PUT | `/invites/{invite_code}/target-users/{user_id}` | `add_invite_target_user()` |
+| DELETE | `/invites/{invite_code}/target-users/{user_id}` | `remove_invite_target_user()` |
+| POST | `/invites/{invite_code}/target-users/bulk-add` | `bulk_add_invite_target_users()` |
+| POST | `/invites/{invite_code}/target-users/bulk-delete` | `bulk_remove_invite_target_users()` |
+| PUT | `/invites/{invite_code}/target-users` | `replace_invite_target_users()` |
+| GET | `/invites/{invite_code}/target-users/job-status` | `get_invite_target_users_job_status()` |
 | GET | `/invites/{invite_id}` | `get_invite()` |
 | GET | `/guilds/{guild_id}/invites` | `invites_from()` |
 | GET | `/channels/{channel_id}/invites` | `invites_from_channel()` |

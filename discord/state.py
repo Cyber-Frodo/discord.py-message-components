@@ -534,8 +534,7 @@ class ConnectionState:
             except KeyError:
                 pass
             else:
-                # flags will always be present here
-                self.application_flags = ApplicationFlags._from_value(application['flags'])
+                self.application_flags = ApplicationFlags._from_application_data(application)
                 self.application_id = utils._get_as_snowflake(application, 'id')
 
         self.call_handlers('connect')

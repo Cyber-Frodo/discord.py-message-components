@@ -30,6 +30,8 @@ from typing import (
     Optional,
     List,
     Tuple,
+    Union,
+    Iterable,
     TYPE_CHECKING
 )
 from typing_extensions import Literal
@@ -40,13 +42,16 @@ from .sticker import GuildSticker
 from .utils import parse_time, snowflake_time, _get_as_snowflake
 from .object import Object
 from .mixins import Hashable
-from .enums import ChannelType, VerificationLevel, try_enum
+from .enums import ChannelType, VerificationLevel, InviteTargetType, try_enum
+from .flags import InviteFlags
 
 if TYPE_CHECKING:
     from datetime import datetime
 
     from .state import ConnectionState
     from .scheduled_event import GuildScheduledEvent
+    from .role import Role
+    from .abc import Snowflake
 
 
 class PartialInviteChannel:
@@ -250,6 +255,47 @@ class PartialInviteGuild:
         return Asset._from_guild_image(self._state, self.id, self.splash, 'splashes', format=format, size=size)
 
 
+class InviteTargetUsersJob:
+    """Status of the background job that processes an uploaded target user CSV of an :class:`Invite`.
+
+    .. versionadded:: 2.0
+
+    Attributes
+    -----------
+    status: :class:`int`
+        ``0`` unspecified, ``1`` processing, ``2`` completed, ``3`` failed.
+    total_users: Optional[:class:`int`]
+        Number of users in the file.
+    processed_users: Optional[:class:`int`]
+        Number of users processed so far.
+    created_at: Optional[:class:`datetime.datetime`]
+        When the job started.
+    completed_at: Optional[:class:`datetime.datetime`]
+        When it finished, ``None`` while it runs.
+    error_message: Optional[:class:`str`]
+        Why it failed (status ``3``).
+    """
+
+    __slots__ = ('status', 'total_users', 'processed_users', 'created_at', 'completed_at', 'error_message')
+
+    UNSPECIFIED = 0
+    PROCESSING = 1
+    COMPLETED = 2
+    FAILED = 3
+
+    def __init__(self, data) -> None:
+        self.status: int = data.get('status', 0)
+        self.total_users: Optional[int] = data.get('total_users')
+        self.processed_users: Optional[int] = data.get('processed_users')
+        self.created_at: Optional[datetime] = parse_time(data.get('created_at'))
+        self.completed_at: Optional[datetime] = parse_time(data.get('completed_at'))
+        self.error_message: Optional[str] = data.get('error_message')
+
+    def __repr__(self) -> str:
+        return (f'<InviteTargetUsersJob status={self.status} processed={self.processed_users}/{self.total_users} '
+                f'error={self.error_message!r}>')
+
+
 class Invite(Hashable):
     r"""Represents a Discord :class:`Guild` or :class:`abc.GuildChannel` invite.
 
@@ -328,6 +374,27 @@ class Invite(Hashable):
         This includes idle, dnd, online, and invisible members. Offline members are excluded.
     scheduled_event: Optional[:class:`GuildScheduledEvent`]
         The scheduled event attached to this invite link, if any.
+    expires_at: Optional[:class:`datetime.datetime`]
+        When the invite expires, ``None`` if it never does or Discord did not send it.
+
+        .. versionadded:: 2.0
+    target_type: Optional[:class:`InviteTargetType`]
+        The target of a voice channel invite (stream or embedded application), if any.
+
+        .. versionadded:: 2.0
+    target_user: Optional[:class:`User`]
+        The user whose stream a stream invite shows.
+
+        .. versionadded:: 2.0
+    flags: :class:`InviteFlags`
+        The guild invite flags, e.g. :attr:`InviteFlags.is_guest_invite`.
+
+        .. versionadded:: 2.0
+    role_ids: List[:class:`int`]
+        IDs of the roles given to users who accept the invite (see :attr:`roles`).
+        Discord leaves them out where it does not send ``roles``, e.g. in gateway events.
+
+        .. versionadded:: 2.0
     channel: Union[:class:`abc.GuildChannel`, :class:`Object`, :class:`PartialInviteChannel`]
         The channel the invite is for.
     """
@@ -335,7 +402,7 @@ class Invite(Hashable):
     __slots__ = ('max_age', 'code', 'guild', 'revoked', 'created_at', 'uses',
                  'temporary', 'max_uses', 'inviter', 'channel', '_state',
                  'approximate_member_count', 'approximate_presence_count',
-                 'scheduled_event')
+                 'scheduled_event', 'expires_at', 'target_type', 'target_user', 'flags', 'role_ids')
 
     BASE = 'https://discord.gg'
 
@@ -355,6 +422,14 @@ class Invite(Hashable):
         inviter_data = data.get('inviter')
         self.inviter = None if inviter_data is None else self._state.store_user(inviter_data)
         self.channel = data.get('channel')
+        self.expires_at: Optional[datetime] = parse_time(data.get('expires_at'))
+        self.target_type: Optional[InviteTargetType] = (
+            try_enum(InviteTargetType, data['target_type']) if data.get('target_type') is not None else None
+        )
+        target_user_data = data.get('target_user')
+        self.target_user = None if target_user_data is None else self._state.store_user(target_user_data)
+        self.flags: InviteFlags = InviteFlags._from_value(data.get('flags', 0))
+        self.role_ids: List[int] = [int(r['id']) for r in data.get('roles', [])]
         self.scheduled_event: Optional[GuildScheduledEvent]
         guild_scheduled_event = data.get('guild_scheduled_event', None)
         if guild_scheduled_event is not None:
@@ -450,6 +525,114 @@ class Invite(Hashable):
         """
 
         await self._state.http.delete_invite(self.code, reason=reason)
+
+    @property
+    def roles(self) -> List[Union[Role, Object]]:
+        """List[Union[:class:`Role`, :class:`Object`]]: The roles given on accept - cached
+        :class:`Role` objects where the guild is cached, otherwise :class:`Object`.
+
+        .. versionadded:: 2.0
+        """
+        get_role = getattr(self.guild, 'get_role', None)
+        return [(get_role(i) if get_role else None) or Object(id=i) for i in self.role_ids]
+
+    async def fetch_target_users(self) -> List[int]:
+        """|coro|
+
+        Fetches the IDs of the users allowed to see and accept this invite.
+
+        Needs to be the inviter, or :attr:`~Permissions.manage_guild` or
+        :attr:`~Permissions.view_audit_log`. Discord answers with a CSV file
+        (header ``user_id``); this returns the parsed IDs.
+
+        .. versionadded:: 2.0
+
+        Returns
+        --------
+        List[:class:`int`]
+            The user IDs, empty if the invite has no target users.
+
+        Raises
+        -------
+        Forbidden
+            Missing permissions.
+        HTTPException
+            Fetching failed.
+        """
+        text = await self._state.http.get_invite_target_users(self.code)
+        return [int(line) for line in str(text or '').split() if line.strip().isdigit()]
+
+    async def add_target_users(self, *users: Snowflake) -> None:
+        """|coro|
+
+        Adds users to the invite's target users. One user uses the single-user
+        route, more go out in bulk requests of at most 1000 IDs each.
+
+        Needs to be the inviter or :attr:`~Permissions.manage_guild`.
+
+        .. versionadded:: 2.0
+
+        Raises
+        -------
+        HTTPException
+            Adding failed. With several bulk requests, the ones before may already be applied.
+        """
+        await self._change_target_users(users, add=True)
+
+    async def remove_target_users(self, *users: Snowflake) -> None:
+        """|coro|
+
+        Removes users from the invite's target users; same rules as :meth:`add_target_users`.
+
+        .. versionadded:: 2.0
+        """
+        await self._change_target_users(users, add=False)
+
+    async def _change_target_users(self, users, *, add: bool) -> None:
+        """Single route for one user, bulk routes in chunks of 1000 for more."""
+        http = self._state.http
+        ids = [u.id for u in users]
+        if len(ids) == 1:
+            single = http.add_invite_target_user if add else http.remove_invite_target_user
+            await single(self.code, ids[0])
+            return
+        bulk = http.bulk_add_invite_target_users if add else http.bulk_remove_invite_target_users
+        for start in range(0, len(ids), 1000):
+            await bulk(self.code, ids[start:start + 1000])
+
+    async def replace_target_users(self, users: Iterable[Snowflake]) -> None:
+        """|coro|
+
+        Replaces the whole target user list by uploading a CSV file.
+
+        Discord processes the file in the background: the call returns before the
+        list is applied. Check :meth:`fetch_target_users_job_status`.
+
+        .. versionadded:: 2.0
+
+        Raises
+        -------
+        HTTPException
+            Upload failed, e.g. ``400`` with the invalid IDs in the error text.
+        """
+        await self._state.http.replace_invite_target_users(self.code, [u.id for u in users])
+
+    async def fetch_target_users_job_status(self) -> InviteTargetUsersJob:
+        """|coro|
+
+        Fetches the status of the background job that processes an uploaded
+        target user CSV (from :meth:`replace_target_users` or
+        :meth:`abc.GuildChannel.create_invite` with more than 1000 users).
+
+        .. versionadded:: 2.0
+
+        Returns
+        --------
+        :class:`InviteTargetUsersJob`
+            The job status.
+        """
+        data = await self._state.http.get_invite_target_users_job_status(self.code)
+        return InviteTargetUsersJob(data)
 
     def set_scheduled_event(self, event: GuildScheduledEvent) -> None:
         """Links the given scheduled event to this invite.

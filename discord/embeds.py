@@ -40,6 +40,7 @@ import datetime
 
 from . import utils
 from .colour import Colour
+from .flags import EmbedFlags, EmbedMediaFlags
 
 __all__ = (
     'Embed',
@@ -169,7 +170,7 @@ class Embed:
 
     __slots__ = ('title', 'url', 'type', '_timestamp', '_colour', '_footer',
                  '_image', '_thumbnail', '_video', '_provider', '_author',
-                 '_fields', 'description')
+                 '_fields', '_flags', 'description')
 
     Empty = EmptyEmbed
 
@@ -190,6 +191,7 @@ class Embed:
         self.url: Union[str, _EmptyEmbed] = str(url) if url is not EmptyEmbed else url
         self.timestamp = timestamp
         self.type: str = str(type)
+        self._flags: int = 0
 
     @classmethod
     def from_dict(cls: Type[Embed], data: Dict[str, Any]) -> Embed:
@@ -215,6 +217,7 @@ class Embed:
         self.type = data.get('type', EmptyEmbed)
         self.description = data.get('description', EmptyEmbed)
         self.url = data.get('url', EmptyEmbed)
+        self._flags = data.get('flags', 0)
 
         if self.title is not EmptyEmbed:
             self.title = str(self.title)
@@ -249,7 +252,36 @@ class Embed:
 
     def copy(self) -> Embed:
         """Returns a shallow copy of the embed."""
-        return Embed.from_dict(self.to_dict())
+        return Embed.from_dict(self.to_dict(include_read_only=True))
+
+    @property
+    def flags(self) -> EmbedFlags:
+        """:class:`EmbedFlags`: The flags Discord set on this embed.
+
+        Read-only: Discord sets them (for example after its content scan) and
+        ignores them in requests. An empty mask does **not** mean the media was
+        scanned and found clean - the scan can finish after the message was
+        sent and the flags then arrive in a later ``MESSAGE_UPDATE``.
+
+        .. versionadded:: 2.0
+        """
+        return EmbedFlags._from_value(self._flags)
+
+    @property
+    def image_flags(self) -> EmbedMediaFlags:
+        """:class:`EmbedMediaFlags`: The media flags Discord set on the image, or an empty mask.
+
+        .. versionadded:: 2.0
+        """
+        return EmbedMediaFlags._from_value(getattr(self, '_image', {}).get('flags', 0))
+
+    @property
+    def video_flags(self) -> EmbedMediaFlags:
+        """:class:`EmbedMediaFlags`: The media flags Discord set on the video, or an empty mask.
+
+        .. versionadded:: 2.0
+        """
+        return EmbedMediaFlags._from_value(getattr(self, '_video', {}).get('flags', 0))
 
     def __len__(self) -> int:
         total = len(self.title) + len(self.description)
@@ -638,8 +670,17 @@ class Embed:
         field['inline'] = inline
         return self
 
-    def to_dict(self) -> Dict[str, Any]:
-        """Converts this embed object into a dict."""
+    def to_dict(self, *, include_read_only: bool = False) -> Dict[str, Any]:
+        """Converts this embed object into a dict.
+
+        Parameters
+        -----------
+        include_read_only: :class:`bool`
+            Also include the flags Discord set on the embed and its media.
+            Defaults to ``False`` - they are read-only, so payloads for
+            sending or editing leave them out. :meth:`copy` passes ``True``
+            so a copy keeps them.
+        """
 
         # add in the raw data into the dict
         result = {
@@ -647,6 +688,12 @@ class Embed:
             for key in self.__slots__
             if key[0] == '_' and hasattr(self, key)
         }
+        if not include_read_only:
+            result.pop('flags', None)
+            for key in ('image', 'thumbnail', 'video'):
+                media = result.get(key)
+                if media is not None and 'flags' in media:
+                    result[key] = {name: value for name, value in media.items() if name != 'flags'}
 
         # deal with basic convenience wrappers
 

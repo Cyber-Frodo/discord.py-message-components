@@ -28,8 +28,10 @@ from __future__ import annotations
 from .enums import UserFlags
 
 from typing import (
+    Any,
     Union,
     Dict,
+    Mapping,
     Tuple,
     Iterator,
     TYPE_CHECKING
@@ -43,6 +45,9 @@ __all__ = (
     'ChannelFlags',
     'MessageFlags',
     'AttachmentFlags',
+    'EmbedFlags',
+    'EmbedMediaFlags',
+    'InviteFlags',
     'PublicUserFlags',
     'GuildMemberFlags',
     'Intents',
@@ -460,6 +465,84 @@ class MessageFlags(BaseFlags):
 
 
 @fill_with_flags()
+class EmbedFlags(BaseFlags):
+    """Wraps up the flags Discord sets on an :class:`Embed` (read-only).
+
+    The ``contains_*`` flags come from Discord's content scan, which can run
+    after the message was sent - an empty mask is **not** an all-clear.
+
+    .. versionadded:: 2.0
+
+    Attributes
+    -----------
+    value: :class:`int`
+        The raw value. You should query flags via the properties rather than using this raw value.
+    """
+
+    __slots__ = ()
+
+    @flag_value
+    def contains_explicit_content(self):
+        """:class:`bool`: The embed's media was flagged as explicit by Discord's content scan."""
+        return 1 << 4
+
+    @flag_value
+    def is_content_inventory_entry(self):
+        """:class:`bool`: The embed is a fallback for a reply to an activity card."""
+        return 1 << 5
+
+    @flag_value
+    def contains_gore_content(self):
+        """:class:`bool`: The embed's media was flagged as gore by Discord's content scan."""
+        return 1 << 6
+
+    @flag_value
+    def contains_self_harm_content(self):
+        """:class:`bool`: The embed's media was flagged as self-harm by Discord's content scan."""
+        return 1 << 7
+
+
+@fill_with_flags()
+class InviteFlags(BaseFlags):
+    """Wraps up the guild invite flags of an :class:`Invite`.
+
+    .. versionadded:: 2.0
+
+    Attributes
+    -----------
+    value: :class:`int`
+        The raw value. You should query flags via the properties rather than using this raw value.
+    """
+
+    __slots__ = ()
+
+    @flag_value
+    def is_guest_invite(self):
+        """:class:`bool`: The invite is a guest invite for a voice channel."""
+        return 1 << 0
+
+
+@fill_with_flags()
+class EmbedMediaFlags(BaseFlags):
+    """Wraps up the flags Discord sets on an embed's image or video (read-only).
+
+    .. versionadded:: 2.0
+
+    Attributes
+    -----------
+    value: :class:`int`
+        The raw value. You should query flags via the properties rather than using this raw value.
+    """
+
+    __slots__ = ()
+
+    @flag_value
+    def is_animated(self):
+        """:class:`bool`: The image is animated."""
+        return 1 << 5
+
+
+@fill_with_flags()
 class AttachmentFlags(BaseFlags):
     """Flags der Discord-Anhänge; eine leere Maske ist kein Scan-Entwarnungssignal."""
 
@@ -497,12 +580,12 @@ class AttachmentFlags(BaseFlags):
 
     @flag_value
     def contains_gore_content(self):
-        """:class:`bool`: Discord hat drastische Gewaltinhalte markiert."""
+        """:class:`bool`: The embed's media was flagged as gore by Discord's content scan."""
         return 1 << 6
 
     @flag_value
     def contains_self_harm_content(self):
-        """:class:`bool`: Discord hat Inhalte zu Selbstverletzung markiert."""
+        """:class:`bool`: The embed's media was flagged as self-harm by Discord's content scan."""
         return 1 << 7
 
 
@@ -1403,10 +1486,17 @@ class ApplicationFlags(BaseFlags):
         Attributes
         -----------
         value: :class:`int`
-            The raw value. This value is a bit array field of a 53-bit integer
-            representing the currently available flags. You should query
-            flags via the properties rather than using this raw value.
+            The raw value. Discord sends bits above bit 30 only in the
+            string field ``flags_new``; it is read when present, so this is the
+            full bit set. You should query flags via the properties rather
+            than using this raw value.
     """
+    @classmethod
+    def _from_application_data(cls, data: Mapping[str, Any]) -> ApplicationFlags:
+        """Build from an application payload: ``flags_new`` (full set, string) wins over ``flags`` (31 bits)."""
+        value = data.get('flags_new')
+        return cls._from_value(int(value) if value is not None else data.get('flags', 0))
+
     @flag_value
     def managed_emoji(self):
         """:class:`bool`: Returns ``True`` if the application is a managed emoji.

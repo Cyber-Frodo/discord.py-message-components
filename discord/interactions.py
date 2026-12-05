@@ -580,14 +580,16 @@ class BaseInteraction:
         self._token = data['token']
         self.type = InteractionType.try_value(data['type'])
         self.id = int(data['id'])
-        self.context = try_enum(data.get('context'), InteractionContextType)
-        authorizing_integration_owners = data.get('authorizing_integration_owners')
+        self.context = try_enum(InteractionContextType, data.get('context'))
+        authorizing_integration_owners = data.get('authorizing_integration_owners', {})
         self.authorizing_guild_id = utils._get_as_snowflake(authorizing_integration_owners, '0')
         self.authorizing_user_id = utils._get_as_snowflake(authorizing_integration_owners, '1')
         self.guild_id = guild_id = utils._get_as_snowflake(data, 'guild_id')
         self.entitlements = {Entitlement(data=e, state=state) for e in data.get('entitlements', [])}
         channel_data = data.get('channel', {})
         self.channel_id = channel_id = int(data.get('channel_id', channel_data.get('id', 0)))
+        app_permissions = data.get('app_permissions')
+        self.app_permissions = Permissions(int(app_permissions)) if app_permissions is not None else None
 
         guild = self.guild or Object(id=guild_id) if guild_id else None  # I'm not sure if we need the Object thing here
         channel, member = (None, None)
@@ -608,7 +610,6 @@ class BaseInteraction:
         else:
             channel = state._get_private_channel(channel_id)
             user_data = data.get('user')
-            self.app_permissions = None
             self.author_permissions = None
             self.member = None
             self.guild_locale = None
@@ -1910,6 +1911,7 @@ class ResolvedData:
         self._data = data
         self._guild: Optional[Guild] = guild
         self._channel_id: Optional[int] = kwargs.pop('channel_id', None)
+        self._channel_app_permissions: Dict[int, int] = {}
         for attr in ('users', 'members', 'channels', 'roles', 'messages', 'attachments'):
             value = data.get(attr, None)
             if value is not None:
@@ -1941,10 +1943,24 @@ class ResolvedData:
     def channels(self) -> Optional[Dict[int, Union[abc.GuildChannel]]]:  # add DMChannel/GroupChannel
         return getattr(self, '_channels', {})
 
+    @property
+    def channel_app_permissions(self) -> Dict[int, Permissions]:
+        """Dict[:class:`int`, :class:`Permissions`]: The app's permissions in each resolved channel, keyed by channel ID.
+
+        Taken from ``app_permissions`` on the resolved channel objects; channels
+        without that field are left out. The cached channel objects are not changed.
+
+        .. versionadded:: 2.0
+        """
+        return {channel_id: Permissions(value) for channel_id, value in self._channel_app_permissions.items()}
+
     def __handle_channels(self, value: dict):
         _channels = getattr(self, '_channels', {})
         for _id, c in value.items():
             _id = int(_id)
+            app_permissions = c.get('app_permissions')
+            if app_permissions is not None:
+                self._channel_app_permissions[_id] = int(app_permissions)
             if self._guild and isinstance(self._guild, Guild):
                 channel = self._guild.get_channel(_id)
             else:

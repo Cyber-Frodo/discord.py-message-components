@@ -185,6 +185,30 @@ MessageFlags
 .. autoclass:: MessageFlags()
     :members:
 
+EmbedFlags
+~~~~~~~~~~~
+
+.. attributetable:: EmbedFlags
+
+.. autoclass:: EmbedFlags()
+    :members:
+
+EmbedMediaFlags
+~~~~~~~~~~~~~~~~
+
+.. attributetable:: EmbedMediaFlags
+
+.. autoclass:: EmbedMediaFlags()
+    :members:
+
+InviteFlags
+~~~~~~~~~~~~
+
+.. attributetable:: InviteFlags
+
+.. autoclass:: InviteFlags()
+    :members:
+
 PublicUserFlags
 ~~~~~~~~~~~~~~~
 

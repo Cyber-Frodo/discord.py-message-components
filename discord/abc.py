@@ -33,6 +33,7 @@ from typing import (
     List,
     Dict,
     Union,
+    Iterable,
     Mapping,
     overload,
     Optional,
@@ -1025,6 +1026,8 @@ class GuildChannel(_GuildChannelPermissions):
             target_type: Optional[InviteTargetType] = None,
             target_user: Optional[User] = None,
             target_application_id: Optional[int] = None,
+            target_users: Optional[Iterable[Snowflake]] = None,
+            roles: Optional[Iterable[Snowflake]] = None,
             reason: Optional[str] = None,
     ) -> Invite:
         """|coro|
@@ -1076,6 +1079,20 @@ class GuildChannel(_GuildChannelPermissions):
 
             .. versionadded:: 2.0
 
+        target_users: Optional[Iterable[:class:`~discord.abc.Snowflake`]]
+            Only these users can see and accept the invite. Up to 1000 IDs go
+            out as ``target_user_ids``; more are uploaded as a CSV file
+            (``target_users_file``), which Discord processes as a background job -
+            see :meth:`Invite.fetch_target_users_job_status`.
+
+            .. versionadded:: 2.0
+
+        roles: Optional[Iterable[:class:`~discord.abc.Snowflake`]]
+            Roles given to everyone who accepts the invite. Needs
+            :attr:`~Permissions.manage_roles`; roles above the bot's own cannot be given.
+
+            .. versionadded:: 2.0
+
         reason: Optional[:class:`str`]
             The reason for creating this invite. Shows up on the audit log.
 
@@ -1103,6 +1120,8 @@ class GuildChannel(_GuildChannelPermissions):
             target_type=int(target_type) if target_type else None,
             target_user_id=target_user.id if target_user else None,
             target_application_id=target_application_id,
+            target_user_ids=[u.id for u in target_users] if target_users is not None else None,
+            role_ids=[r.id for r in roles] if roles is not None else None,
         )
         invite = Invite.from_incomplete(data=data, state=self._state)
         if target_event:

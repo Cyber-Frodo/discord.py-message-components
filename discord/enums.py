@@ -1228,11 +1228,13 @@ class AppIntegrationType(Enum):
 
 
 class InteractionContextType(Enum):
-    guild           = 1
-    bot_dm          = 2
-    private_channel = 3
-    user_dm         = 3
-    group_dm        = 3
+    # Values from Discord's "Interaction Context Types" (GUILD 0, BOT_DM 1, PRIVATE_CHANNEL 2).
+    # Up to 2026-12-05 they were shifted by one (1/2/3), which sent BOT_DM for ``guild``.
+    guild           = 0
+    bot_dm          = 1
+    private_channel = 2
+    user_dm         = 2
+    group_dm        = 2
 
 
 class EntryPointHandlerType(Enum):

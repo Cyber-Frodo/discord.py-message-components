@@ -67,6 +67,7 @@ class Team(TypedDict):
 class GatewayAppInfo(TypedDict):
     id: SnowflakeID
     flags: int
+    flags_new: NotRequired[str]
 
 
 class PartialAppInfo(TypedDict):
@@ -80,6 +81,7 @@ class PartialAppInfo(TypedDict):
     bot_require_code_grant: bool
     verify_key: str
     flags: NotRequired[int]
+    flags_new: NotRequired[str]
     tags: List[str]
 
 

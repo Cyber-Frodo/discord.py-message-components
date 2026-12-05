@@ -434,7 +434,13 @@ class Member(abc.Messageable, _BaseUser):
             self.pending = data['pending']
         except KeyError:
             pass
-        
+
+        # guild profile avatar/banner: only when sent, a missing key means "unchanged"
+        if 'avatar' in data:
+            self.guild_avatar = data['avatar']
+        if 'banner' in data:
+            self.guild_banner = data['banner']
+
         try:
             self._flags = data['flags']
         except KeyError:
@@ -953,8 +959,11 @@ class Member(abc.Messageable, _BaseUser):
             voice_channel: Optional[VoiceChannel] = MISSING,
             flags: GuildMemberFlags = MISSING,
             communication_disabled_until: Optional[datetime.datetime] = MISSING,
+            avatar: Optional[bytes] = MISSING,
+            banner: Optional[bytes] = MISSING,
+            bio: Optional[str] = MISSING,
             reason: Optional[str] = None
-    ) -> Member:
+    ) -> Optional[Member]:
         """|coro|
 
         Edits the member's data.
@@ -982,8 +991,17 @@ class Member(abc.Messageable, _BaseUser):
         +------------------------------+--------------------------------------------+
         | communication_disabled_until | :attr:`Permissions.moderate_members`       |
         +------------------------------+--------------------------------------------+
+        | avatar, banner, bio          | none - only for the client's own member    |
+        +------------------------------+--------------------------------------------+
 
         All parameters are optional.
+
+        For the client's own member, ``nick``, ``avatar``, ``banner`` and ``bio``
+        go out together in one request to ``PATCH /guilds/{id}/members/@me``.
+
+        .. versionchanged:: 2.0
+            Added ``avatar``, ``banner`` and ``bio`` (guild profile of the bot).
+            The own nickname no longer uses the deprecated ``/members/@me/nick`` route.
 
         .. versionchanged:: 1.1
             Can now pass ``None`` to ``voice_channel`` to kick a member from voice.
@@ -1018,11 +1036,33 @@ class Member(abc.Messageable, _BaseUser):
 
                 The :class:`~datetime.datetime` object must be timezone aware.
 
+        avatar: Optional[:class:`bytes`]
+            A :term:`py:bytes-like object` with the bot's guild avatar (PNG, JPEG, GIF or WebP).
+            ``None`` removes it. Only for the client's own member.
+
+            .. versionadded:: 2.0
+        banner: Optional[:class:`bytes`]
+            Same as ``avatar`` for the guild profile banner.
+
+            .. versionadded:: 2.0
+        bio: Optional[:class:`str`]
+            The bot's guild profile bio. ``None`` removes it. Only for the client's own member.
+            Discord does not send the bio back in member objects, so it cannot be read here.
+
+            .. versionadded:: 2.0
         reason: Optional[:class:`str`]
             The reason for editing this member. Shows up on the audit log.
 
+        Returns
+        --------
+        Optional[:class:`Member`]
+            This member, updated from Discord's answer - or ``None`` if nothing
+            was sent (for example only ``suppress``).
+
         Raises
         -------
+        TypeError
+            ``avatar``, ``banner`` or ``bio`` were passed for another member than the client.
         TypeError
             The :class:`~datetime.datetime` object passed to ``communication_disabled_until`` is not timezone aware
         Forbidden
@@ -1034,11 +1074,21 @@ class Member(abc.Messageable, _BaseUser):
         guild_id = self.guild.id
         me = self._state.self_id == self.id
         payload: Dict[str, Any] = {}
+        own: Dict[str, Any] = {}  # fields for PATCH /members/@me
+
+        profile = {'avatar': avatar, 'banner': banner, 'bio': bio}
+        if not me and any(value is not MISSING for value in profile.values()):
+            raise TypeError("avatar, banner and bio can only be set on the client's own member")
+        for key in ('avatar', 'banner'):
+            if profile[key] is not MISSING:
+                own[key] = utils._bytes_to_base64_data(profile[key]) if profile[key] is not None else None
+        if bio is not MISSING:
+            own['bio'] = bio
 
         if nick is not MISSING:
             nick = nick or ''
             if me:
-                await http.change_my_nickname(guild_id, nick, reason=reason)
+                own['nick'] = nick
             else:
                 payload['nick'] = nick
 
@@ -1087,10 +1137,18 @@ class Member(abc.Messageable, _BaseUser):
             else:
                 payload['communication_disabled_until'] = None
 
+        updated = None
+        if own:
+            data = await http.edit_my_member(guild_id, reason=reason, **own)
+            self._update(data)
+            updated = self
+
         if payload:
             data = await http.edit_member(guild_id, self.id, reason=reason, **payload)
             self._update(data)
-            return self
+            updated = self
+
+        return updated
 
         # TODO: wait for WS event for modify-in-place behaviour
 

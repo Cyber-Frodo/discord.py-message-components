@@ -9,6 +9,7 @@ from __future__ import annotations
 import asyncio
 from base64 import b64decode
 from io import BytesIO
+from pathlib import Path
 from uuid import uuid4
 
 import discord
@@ -426,6 +427,211 @@ async def message_actor_readback(ctx: Ctx) -> Result:
             actors += 1
     return Result('message_actor_readback', True if actors else None,
                   f'Beitrittsnachrichten={examined}, davon mit abweichendem actor={actors}.')
+
+
+@scenario('embed_flags_readback')
+async def embed_flags_readback(ctx: Ctx) -> Result:
+    """Embed with an animated GIF: Discord must report IS_ANIMATED on the image; flags never go out."""
+    gif = Path(__file__).resolve().parents[2] / 'docs' / 'imgs' / 'ict7example.gif'
+    embed = discord.Embed(title='Lib-Test Embed-Flags').set_image(url='attachment://probe.gif')
+    assert 'flags' not in embed.to_dict() and 'flags' not in embed.to_dict()['image']
+    msg = await ctx.send(embed=embed, file=discord.File(str(gif), filename='probe.gif'))
+    raw_image: dict = {}
+    for _ in range(10):  # Discord may fill the media metadata a moment later
+        raw = await ctx.client.http.get_message(ctx.channel.id, msg.id)
+        raw_image = (raw.get('embeds') or [{}])[0].get('image', {})
+        if 'flags' in raw_image:
+            break
+        await asyncio.sleep(1)
+    fetched = await ctx.channel.fetch_message(msg.id)
+    flags = fetched.embeds[0].image_flags
+    if 'flags' not in raw_image:
+        return Result('embed_flags_readback', None, f'Discord sent no image.flags (keys={sorted(raw_image)})')
+    assert flags.value == raw_image['flags'], (flags.value, raw_image['flags'])
+    return Result('embed_flags_readback', flags.is_animated,
+                  f'raw image.flags={raw_image["flags"]}, is_animated={flags.is_animated}, '
+                  f'embed.flags={fetched.embeds[0].flags.value}')
+
+
+@scenario('application_flags_new')
+async def application_flags_new(ctx: Ctx) -> Result:
+    """``flags_new`` from GET /applications/@me and READY ends up in the parsed flags."""
+    raw = await ctx.client.http.application_info()
+    info = await ctx.client.application_info()
+    expected = int(raw['flags_new']) if raw.get('flags_new') is not None else raw.get('flags', 0)
+    assert info.flags.value == expected, (info.flags.value, expected)
+    ready = ctx.client._connection.application_flags.value
+    return Result('application_flags_new', True,
+                  f'flags={raw.get("flags")}, flags_new={raw.get("flags_new")!r}, parsed={info.flags.value}, '
+                  f'ready={ready}, bits>30={expected >> 31 != 0}')
+
+
+@scenario('bot_member_profile_roundtrip')
+async def bot_member_profile_roundtrip(ctx: Ctx) -> Result:
+    """Set the bot's guild avatar, banner, bio and nick in one PATCH, read back, restore the old state."""
+    imgs = Path(__file__).resolve().parents[2] / 'docs' / 'imgs'
+    me = ctx.guild.me
+    before = await ctx.client.http.get_member(ctx.guild.id, me.id)
+    old_nick = before.get('nick')
+    probe_nick = f'lib-test {uuid4().hex[:6]}'
+    steps = []
+    try:
+        result = await me.edit(nick=probe_nick, avatar=(imgs / 'red.png').read_bytes(),
+                               banner=(imgs / 'blurple.png').read_bytes(), bio='Lib-Live-Test')
+        raw = await ctx.client.http.get_member(ctx.guild.id, me.id)
+        assert result is me and me.nick == probe_nick, (result, me.nick)
+        assert raw.get('nick') == probe_nick and raw.get('avatar') and raw.get('banner'), raw
+        assert me.guild_avatar == raw['avatar'] and me.guild_banner == raw['banner']
+        steps.append(f'set: avatar={raw["avatar"][:8]}..., banner={raw["banner"][:8]}...')
+    finally:
+        restore = {'nick': old_nick, 'bio': None}
+        if not before.get('avatar'):
+            restore['avatar'] = None
+        if not before.get('banner'):
+            restore['banner'] = None
+        await me.edit(**restore)
+    after = await ctx.client.http.get_member(ctx.guild.id, me.id)
+    restored = (after.get('nick') == old_nick and (after.get('avatar') is None) == (before.get('avatar') is None)
+                and (after.get('banner') is None) == (before.get('banner') is None))
+    steps.append(f'restored: nick={after.get("nick")!r}, avatar={after.get("avatar")}, banner={after.get("banner")}')
+    return Result('bot_member_profile_roundtrip', restored, '; '.join(steps))
+
+
+@scenario('invite_targets_and_roles_roundtrip')
+async def invite_targets_and_roles_roundtrip(ctx: Ctx) -> Result:
+    """Invite with target users and a role; single, bulk and CSV changes each read back; cleanup."""
+    users = sorted({m.id for m in ctx.guild.members} | {ctx.guild.owner_id, ctx.guild.me.id})[:3]
+    if len(users) < 2:
+        return Result('invite_targets_and_roles_roundtrip', None, f'only {len(users)} known users in the guild')
+    a, b = users[0], users[1]
+    role = await ctx.guild.create_role(name=f'lib-test-invite-{uuid4().hex[:6]}', reason='lib live test')
+    invite = None
+    steps = []
+    try:
+        invite = await ctx.channel.create_invite(max_age=600, max_uses=1, unique=True,
+                                                 target_users=[discord.Object(a)], roles=[role])
+        assert invite.role_ids == [role.id], invite.role_ids
+        assert [getattr(r, 'id', None) for r in invite.roles] == [role.id]
+        assert await invite.fetch_target_users() == [a]
+        steps.append(f'create: roles={len(invite.role_ids)}, targets=1')
+        await invite.add_target_users(discord.Object(b))
+        assert sorted(await invite.fetch_target_users()) == sorted([a, b])
+        await invite.remove_target_users(discord.Object(a))
+        assert await invite.fetch_target_users() == [b]
+        steps.append('single add/remove ok')
+        await invite.add_target_users(*(discord.Object(u) for u in users))
+        assert sorted(await invite.fetch_target_users()) == sorted(users)
+        await invite.remove_target_users(*(discord.Object(u) for u in users[1:]))
+        assert await invite.fetch_target_users() == [users[0]]
+        steps.append(f'bulk add/remove ok ({len(users)} users)')
+        await invite.replace_target_users([discord.Object(b)])
+        job = None
+        for _ in range(20):  # the CSV is processed as a background job
+            job = await invite.fetch_target_users_job_status()
+            if job.status in (job.COMPLETED, job.FAILED):
+                break
+            await asyncio.sleep(0.5)
+        current = await invite.fetch_target_users()
+        steps.append(f'csv replace: job={job!r}, targets={len(current)}')
+        assert job.status == job.COMPLETED and current == [b], (job, current)
+        fetched = await ctx.client.fetch_invite(invite.code)
+        steps.append(f'GET invite: roles={fetched.role_ids == [role.id]}, expires_at={fetched.expires_at is not None}')
+        assert fetched.role_ids == [role.id] and fetched.expires_at is not None
+    finally:
+        if invite is not None:
+            await invite.delete(reason='lib live test')
+        await role.delete(reason='lib live test')
+    gone = False
+    try:
+        await ctx.client.fetch_invite(invite.code)
+    except discord.NotFound:
+        gone = True
+    steps.append(f'invite deleted={gone}')
+    return Result('invite_targets_and_roles_roundtrip', gone, '; '.join(steps))
+
+
+@scenario('invite_csv_create')
+async def invite_csv_create(ctx: Ctx) -> Result:
+    """More than 1000 target users: create_invite must switch to the CSV multipart upload."""
+    base = ctx.guild.me.id
+    ids = [base] + [base + n for n in range(1, 1001)]  # 1001 well-formed snowflakes, mostly no real users
+    invite = await ctx.channel.create_invite(max_age=600, max_uses=1, unique=True,
+                                             target_users=[discord.Object(i) for i in ids])
+    try:
+        job = None
+        for _ in range(40):
+            job = await invite.fetch_target_users_job_status()
+            if job.status in (job.COMPLETED, job.FAILED):
+                break
+            await asyncio.sleep(0.5)
+        count = len(await invite.fetch_target_users())
+    finally:
+        await invite.delete(reason='lib live test')
+    return Result('invite_csv_create', job.status == job.COMPLETED,
+                  f'sent={len(ids)}, job={job!r}, targets after job={count}')
+
+
+@scenario('attachment_option_file_types')
+async def attachment_option_file_types(ctx: Ctx) -> Result:
+    """Guild command with an ATTACHMENT option + file_types: Discord keeps them, the sync check sees no change."""
+    from discord.application_commands import SlashCommand, SlashCommandOption
+
+    async def func(interaction, datei, text=None):
+        pass
+
+    command = SlashCommand(name=f'libtest{uuid4().hex[:6]}', description='lib live test', func=func, options=[
+        SlashCommandOption(discord.OptionType.attachment, 'datei', 'Bild oder PDF', file_types=['image', '.pdf']),
+        SlashCommandOption(str, 'text', 'ohne Filter', required=False),
+    ])
+    app_id = ctx.client.app.id if getattr(ctx.client, 'app', None) else (await ctx.client.application_info()).id
+    created = await ctx.client.http.create_application_command(app_id, command.to_dict(), guild_id=ctx.guild.id)
+    try:
+        raw = await ctx.client.http.get_application_commands(app_id, command_id=created['id'], guild_id=ctx.guild.id)
+        opts = {o['name']: o for o in raw.get('options', [])}
+        same = command == raw  # what the startup sync uses to decide "unchanged"
+    finally:
+        await ctx.client.http.delete_application_command(app_id, created['id'], guild_id=ctx.guild.id)
+    plain_keys = sorted(opts['text'])
+    ok = sorted(opts['datei'].get('file_types') or []) == ['.pdf', 'image'] and 'file_types' not in opts['text'] and same
+    return Result('attachment_option_file_types', ok,
+                  f'datei.file_types={opts["datei"].get("file_types")}, text keys={plain_keys}, sync sees equal={same}')
+
+
+@scenario('interaction_permissions_interactive', interactive=True)
+async def interaction_permissions_interactive(ctx: Ctx) -> Result:
+    """A human picks a channel in a select: checks context, app_permissions and per-channel app_permissions."""
+    client = ctx.client
+    seen: dict = {}
+    done = asyncio.Event()
+
+    async def on_raw_selection_select(interaction, select):
+        if select.custom_id != 'livetest_channel_pick':
+            return
+        resolved = interaction.data.resolved
+        per_channel = resolved.channel_app_permissions if resolved else {}
+        seen.update(
+            context=interaction.context, app_permissions=interaction.app_permissions,
+            per_channel={cid: p.value for cid, p in per_channel.items()},
+            picked=[getattr(v, 'id', v) for v in select.values],
+        )
+        await interaction.respond(f'Empfangen: {len(per_channel)} Kanal/Kanäle mit app_permissions.', hidden=True)
+        done.set()
+
+    client.on_raw_selection_select = on_raw_selection_select
+    await ctx.send('**Lib-Live-Test:** Bitte im Menü einen beliebigen Kanal wählen.',
+                   components=[discord.ActionRow(discord.ChannelSelect('livetest_channel_pick'))])
+    try:
+        await asyncio.wait_for(done.wait(), timeout=600)
+    except asyncio.TimeoutError:
+        return Result('interaction_permissions_interactive', None, 'no channel picked within 10 min')
+    finally:
+        del client.on_raw_selection_select
+    ok = (seen['context'] is discord.InteractionContextType.guild
+          and isinstance(seen['app_permissions'], discord.Permissions)
+          and bool(seen['per_channel']) and set(seen['per_channel']) <= set(seen['picked']))
+    return Result('interaction_permissions_interactive', ok,
+                  f'context={seen["context"]!r}, app_permissions={seen["app_permissions"].value if seen["app_permissions"] else None}, '
+                  f'per_channel={seen["per_channel"]}, picked={seen["picked"]}')
 
 
 # --- Modals (interactive: a human has to click and submit) -------------------

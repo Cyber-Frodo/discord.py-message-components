@@ -44,7 +44,7 @@ from .colour import Color, Colour
 from .integrations import Integration, IntegrationAccount, BotIntegration, IntegrationApplication, StreamIntegration
 from .application_commands import *
 from .interactions import *
-from .invite import Invite, PartialInviteChannel, PartialInviteGuild
+from .invite import Invite, InviteTargetUsersJob, PartialInviteChannel, PartialInviteGuild
 from .template import Template
 from .widget import Widget, WidgetMember, WidgetChannel
 from .object import Object

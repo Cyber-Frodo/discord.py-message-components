@@ -463,6 +463,9 @@ Invite
 .. autoclass:: Invite()
     :members:
 
+.. autoclass:: InviteTargetUsersJob()
+    :members:
+
 Template
 ~~~~~~~~~
 

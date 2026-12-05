@@ -172,7 +172,7 @@ class AppInfo:
         self.install_params: Optional[InstallParams] = InstallParams(install_params['scopes'], install_params['permissions']) if install_params else None
         
         self.tags: List[str] = data.get('tags', [])
-        self._flags: int = data.get('flags', 0)
+        self._flags: int = ApplicationFlags._from_application_data(data).value
         self.owner: User = User(state=self._state, data=data['owner'])
 
         team = data.get('team')

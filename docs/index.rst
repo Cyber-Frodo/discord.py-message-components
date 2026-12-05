@@ -127,6 +127,7 @@ voice support with DAVE.
   extras/server-identity-role-colors-voice-status.md
   extras/server-queries.md
   extras/message-metadata-audit.md
+  extras/profile-invites-flags.md
   extras/soundboard.md
   extras/voice-dave.md
   extras/flags-and-enums.md

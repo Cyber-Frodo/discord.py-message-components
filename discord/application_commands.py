@@ -412,6 +412,9 @@ class ApplicationCommand:
                         current_value = option.get(key, None)
                         if current_value != opt.get(key, None):
                             return False
+                    # Discord returns file_types sorted, so compare them as sets of entries
+                    if sorted(opt.get('file_types') or []) != sorted(option.get('file_types') or []):
+                        return False
                     if sorted(opt.get('channel_types', [])) != sorted(option.get('channel_types', [])):
                         return False
                 return True
@@ -779,6 +782,12 @@ class SlashCommandOption:
     channel_types: Optional[List[Union[:class:`abc.GuildChannel`, :class:`ChannelType`, :class:`int`]]]
         A list of :class:`ChannelType` or the type itself like ``TextChannel`` or ``StageChannel`` the user could select.
         Only valid if :attr:`~SlashCommandOption.option_type` is :attr:`~OptionType.channel`.
+    file_types: Optional[List[:class:`str`]]
+        Up to 10 file types the user can upload: the groups ``image``, ``video``, ``audio``
+        or dot-prefixed extensions like ``.pdf``. Discord only checks the file name, not the content.
+        Only valid if :attr:`~SlashCommandOption.option_type` is :attr:`~OptionType.attachment`.
+
+        .. versionadded:: 2.0
     default: Optional[Any]
         The default value that should be passed to the function if the option is not provided, default ``None``.
         Usually used for autocomplete callback.
@@ -805,6 +814,7 @@ class SlashCommandOption:
             min_length: Optional[int] = None,
             max_length: Optional[int] = None,
             channel_types: Optional[List[Union[type(GuildChannel), ChannelType, int]]] = None,
+            file_types: Optional[List[str]] = None,
             default: Optional[Any] = None,
             converter: Optional[Union[Type[Converter], Greedy]] = None,
             ignore_conversion_failures: Optional[bool] = False,
@@ -871,6 +881,12 @@ class SlashCommandOption:
                 choices[index] = SlashCommandOptionChoice(choice)
         self.choices: List[SlashCommandOptionChoice] = choices
         self.channel_types: Optional[List[Union[GuildChannel, ChannelType, int]]] = channel_types
+        if file_types:
+            if self.type != OptionType.attachment:
+                raise TypeError('Only options of type attachment could have file_types.')
+            if len(file_types) > 10:
+                raise ValueError(f'file_types allows at most 10 entries, got {len(file_types)}.')
+        self.file_types: Optional[List[str]] = list(file_types) if file_types else None
         self.default: Optional[Any] = default
         self.converter: Union[Greedy, Converter] = converter
         self.ignore_conversion_failures: bool = ignore_conversion_failures
@@ -1019,6 +1035,8 @@ class SlashCommandOption:
                 base['max_length'] = max_length
         if self.channel_types:
             base['channel_types'] = [int(ch_type) for ch_type in self.channel_types]
+        if self.file_types:
+            base['file_types'] = list(self.file_types)
         return base
 
     @classmethod
@@ -1040,7 +1058,8 @@ class SlashCommandOption:
             min_value=data.get('min_value', None),
             max_value=data.get('max_value', None),
             min_length=data.get('min_length', None),
-            max_length=data.get('max_length', None)
+            max_length=data.get('max_length', None),
+            file_types=data.get('file_types', None)
         )
 
 

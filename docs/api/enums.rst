@@ -422,15 +422,21 @@ of :class:`enum.Enum`.
 
     .. attribute:: guild
 
-        The interaction can be used within a guild (server)
+        The interaction can be used within a guild (server). Value ``0``.
 
     .. attribute:: bot_dm
 
-        The interaction can be used within DMs with the app's bot user
+        The interaction can be used within DMs with the app's bot user. Value ``1``.
 
     .. attribute:: private_channel
 
-        The interaction can be used within Group DMs and DMs other than the app's bot user
+        The interaction can be used within Group DMs and DMs other than the app's bot user. Value ``2``.
+        Only meaningful for user-installed commands.
+        ``user_dm`` and ``group_dm`` are aliases.
+
+    .. versionchanged:: 2.0
+        The values were shifted by one (``1``/``2``/``3``) until 2026-12-05, so ``guild`` was sent
+        to Discord as ``BOT_DM``. They now match Discord's documented values.
 
     .. seealso::
 

@@ -39,6 +39,7 @@ from typing import (
 from typing_extensions import Literal
 
 import asyncio
+import io
 import json
 import logging
 import sys
@@ -76,6 +77,16 @@ MISSING = utils.MISSING
 
 
 log = logging.getLogger(__name__)
+
+
+def _target_users_csv(user_ids) -> File:
+    """Build the CSV Discord expects for invite target users: header ``user_id``, one ID per line.
+
+    :param user_ids: snowflake IDs (``int`` or ``str``).
+    :returns: a :class:`File` named ``target_users.csv``; ``files=[file]`` lets retries rewind it.
+    """
+    text = '\n'.join(['user_id', *(str(int(i)) for i in user_ids)]) + '\n'
+    return File(io.BytesIO(text.encode('ascii')), filename='target_users.csv')
 
 
 async def json_or_text(response):
@@ -1107,6 +1118,14 @@ class HTTPClient:
         }
         return self.request(r, json=payload, reason=reason)
 
+    def edit_my_member(self, guild_id, *, reason=None, **fields):
+        """PATCH /guilds/{guild_id}/members/@me - nick, avatar, banner and bio of the client's own member.
+
+        Replaces the deprecated ``/members/@me/nick`` route; returns the updated member object.
+        """
+        r = Route('PATCH', '/guilds/{guild_id}/members/@me', guild_id=guild_id)
+        return self.request(r, json=fields, reason=reason)
+
     def change_nickname(self, guild_id, user_id, nickname, *, reason=None):
         r = Route('PATCH', '/guilds/{guild_id}/members/{user_id}', guild_id=guild_id, user_id=user_id)
         payload = {
@@ -1615,8 +1634,55 @@ class HTTPClient:
             'target_user_id': options.get('target_user_id', None),
             'target_application_id': options.get('target_application_id', None)
         }
+        if options.get('role_ids'):
+            payload['role_ids'] = [str(i) for i in options['role_ids']]
+        target_user_ids = options.get('target_user_ids')
+        if target_user_ids:
+            if len(target_user_ids) <= 1000:
+                payload['target_user_ids'] = [str(i) for i in target_user_ids]
+            else:
+                # more than 1000 only as CSV upload (target_users_file) in a multipart body
+                file = _target_users_csv(target_user_ids)
+                form = [
+                    {'name': 'payload_json', 'value': utils.to_json(payload)},
+                    {'name': 'target_users_file', 'value': file.fp, 'filename': file.filename,
+                     'content_type': 'text/csv'},
+                ]
+                return self.request(r, reason=reason, form=form, files=[file])
 
         return self.request(r, reason=reason, json=payload)
+
+    def get_invite_target_users(self, invite_code):
+        """GET /invites/{code}/target-users - CSV text with header ``user_id``."""
+        return self.request(Route('GET', '/invites/{invite_code}/target-users', invite_code=invite_code))
+
+    def add_invite_target_user(self, invite_code, user_id):
+        return self.request(Route('PUT', '/invites/{invite_code}/target-users/{user_id}',
+                                  invite_code=invite_code, user_id=user_id))
+
+    def remove_invite_target_user(self, invite_code, user_id):
+        return self.request(Route('DELETE', '/invites/{invite_code}/target-users/{user_id}',
+                                  invite_code=invite_code, user_id=user_id))
+
+    def bulk_add_invite_target_users(self, invite_code, user_ids):
+        """POST /invites/{code}/target-users/bulk-add - at most 1000 IDs per call."""
+        r = Route('POST', '/invites/{invite_code}/target-users/bulk-add', invite_code=invite_code)
+        return self.request(r, json={'user_ids': [str(i) for i in user_ids]})
+
+    def bulk_remove_invite_target_users(self, invite_code, user_ids):
+        """POST /invites/{code}/target-users/bulk-delete - at most 1000 IDs per call."""
+        r = Route('POST', '/invites/{invite_code}/target-users/bulk-delete', invite_code=invite_code)
+        return self.request(r, json={'user_ids': [str(i) for i in user_ids]})
+
+    def replace_invite_target_users(self, invite_code, user_ids):
+        """PUT /invites/{code}/target-users - replaces the whole list from a CSV upload (async job)."""
+        r = Route('PUT', '/invites/{invite_code}/target-users', invite_code=invite_code)
+        file = _target_users_csv(user_ids)
+        form = [{'name': 'target_users_file', 'value': file.fp, 'filename': file.filename, 'content_type': 'text/csv'}]
+        return self.request(r, form=form, files=[file])
+
+    def get_invite_target_users_job_status(self, invite_code):
+        return self.request(Route('GET', '/invites/{invite_code}/target-users/job-status', invite_code=invite_code))
 
     def get_invite(self, invite_id, *, with_counts=True, with_expiration=True, event_id=None):
         params = {

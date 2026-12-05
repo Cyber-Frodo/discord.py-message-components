@@ -17,6 +17,7 @@ sie veralten mit jedem Commit.
 | Was hat Discord seit 2025 geändert, was fehlt noch? | `docs/extras/discord-api-changes.md` |
 | Umfragen, Stimmenereignisse und Weiterleitungen | `docs/extras/polls-and-forwards.md` |
 | Server-Tags, Rollenfarben und Sprachkanalstatus | `docs/extras/server-identity-role-colors-voice-status.md` |
+| Berechtigungen, Rollenstatistik und Nachrichtensuche | `docs/extras/server-queries.md` |
 | Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
 Die Fork-Doku ist **englisch** (öffentliches Repo, englische Bibliothek); diese

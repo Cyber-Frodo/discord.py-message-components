@@ -41,7 +41,7 @@ from typing import (
     NamedTuple,
     TYPE_CHECKING
 )
-from typing_extensions import Literal
+from typing_extensions import Literal, Unpack
 import base64
 
 if TYPE_CHECKING:
@@ -84,6 +84,7 @@ from .enums import (
 )
 from .mixins import Hashable
 from .scheduled_event import GuildScheduledEvent
+from .search import MessageSearchFilters, MessageSearchPage, _search_params
 from .user import User
 from .invite import Invite
 from .iterators import AuditLogIterator, MemberIterator, BanIterator, BanEntry
@@ -2801,6 +2802,37 @@ class Guild(Hashable):
             roles = [role.id for role in roles]  # type: ignore
         data = await self._state.http.create_custom_emoji(self.id, name, img, roles=roles, reason=reason)
         return self._state.store_emoji(self, data)
+
+    async def search_messages(
+        self, content: Optional[str] = None, *, limit: int = 25, offset: int = 0,
+        **filters: Unpack[MessageSearchFilters],
+    ) -> MessageSearchPage:
+        """Liest eine Seite der Nachrichtensuche über Discord.
+
+        `content` ist der Suchtext, `limit` begrenzt die Treffer (1–25) und
+        `offset` wählt den Start (0–9975). Weitere Filter siehe MessageSearchFilters.
+        Bei HTTP 202 liefert die Seite `retry_after` statt einer Trefferzahl;
+        es gibt keinen automatischen Wiederholungsversuch. Bei ungültigen
+        Filtern InvalidArgument, bei Discord-Fehlern HTTPException.
+        """
+        params = _search_params(content, limit, offset, filters)
+        data = await self._state.http.search_guild_messages(self.id, params=params)
+        return MessageSearchPage._from_data(self, data)
+
+    async def fetch_member_permissions(self, member_id: int) -> Permissions:
+        """Liest die von Discord berechneten Serverrechte des Mitglieds einschließlich @everyone."""
+        data = await self._state.http.get_guild_member_permissions(self.id, member_id)
+        return Permissions(int(data['permissions']))
+
+    async def fetch_role_permissions(self, role_id: int) -> Permissions:
+        """Liest die von Discord berechneten Serverrechte der Rolle einschließlich @everyone."""
+        data = await self._state.http.get_guild_role_permissions(self.id, role_id)
+        return Permissions(int(data['permissions']))
+
+    async def fetch_role_member_counts(self) -> Dict[int, int]:
+        """Liest die Serverwerte als Zuordnung von Rollen-ID zu Anzahl, ohne @everyone."""
+        data = await self._state.http.get_guild_role_member_counts(self.id)
+        return {int(role_id): count for role_id, count in data.items()}
 
     async def fetch_roles(self) -> List[Role]:
         """|coro|

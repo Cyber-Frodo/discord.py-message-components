@@ -68,6 +68,7 @@ from .scheduled_event import GuildScheduledEvent
 from .monetization import *
 from .soundboard import *
 from .poll import *
+from .search import *
 
 
 MISSING = utils.MISSING

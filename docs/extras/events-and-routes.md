@@ -213,7 +213,7 @@ Every `on_*` event the library can fire, and where it is dispatched. Events disp
 
 ## REST routes
 
-**173** routes.
+**179** routes.
 
 Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com/api/v10`, changed by `Client(gateway_version=...)`).
 
@@ -227,6 +227,7 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | DELETE | `/channels/{channel_id}/recipients/{user_id}` | `remove_group_recipient()` |
 | PATCH | `/channels/{channel_id}` | `edit_group()` |
 | POST | `/channels/{channel_id}/convert` | `convert_group()` |
+| GET | `/guilds/{guild_id}/messages/search` | `search_guild_messages()` |
 | POST | `/users/@me/channels` | `start_private_message()` |
 | POST | `/channels/{channel_id}/messages` | `send_message()` |
 | POST | `/channels/{channel_id}/messages` | `send_voice_message()` |
@@ -241,6 +242,8 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | DELETE | `/channels/{channel_id}/messages/{message_id}/reactions` | `clear_reactions()` |
 | DELETE | `/channels/{channel_id}/messages/{message_id}/reactions/{emoji}` | `clear_single_reaction()` |
 | GET | `/channels/{channel_id}/messages/{message_id}` | `get_message()` |
+| GET | `/channels/{channel_id}/permissions/member/{user_id}` | `get_channel_member_permissions()` |
+| GET | `/channels/{channel_id}/permissions/role/{role_id}` | `get_channel_role_permissions()` |
 | GET | `/channels/{channel_id}` | `get_channel()` |
 | GET | `/channels/{channel_id}/messages` | `logs_from()` |
 | POST | `/channels/{channel_id}/messages/{message_id}/crosspost` | `publish_message()` |
@@ -341,6 +344,9 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | PATCH | `/guilds/{guild_id}/scheduled-events/{event_id}` | `edit_guild_event()` |
 | DELETE | `/guilds/{guild_id}/scheduled-events/{event_id}` | `delete_guild_event()` |
 | GET | `/guilds/{guild_id}/roles` | `get_roles()` |
+| GET | `/guilds/{guild_id}/permissions/member/{user_id}` | `get_guild_member_permissions()` |
+| GET | `/guilds/{guild_id}/permissions/role/{role_id}` | `get_guild_role_permissions()` |
+| GET | `/guilds/{guild_id}/roles/member-counts` | `get_guild_role_member_counts()` |
 | PATCH | `/guilds/{guild_id}/roles/{role_id}` | `edit_role()` |
 | DELETE | `/guilds/{guild_id}/roles/{role_id}` | `delete_role()` |
 | POST | `/guilds/{guild_id}/roles` | `create_role()` |

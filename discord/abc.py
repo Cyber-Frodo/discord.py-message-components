@@ -228,7 +228,29 @@ class _Overwrites:
         return self.type == self.MEMBER
 
 
-class GuildChannel:
+class _GuildChannelPermissions:
+    """Gemeinsame REST-Rechteabfragen für Serverkanäle und Threads."""
+
+    __slots__ = ()
+
+    async def fetch_member_permissions(self, member_id: int, *, implicit: bool = True) -> Permissions:
+        """Liest effektive Kanalrechte eines Mitglieds; Discord-Fehler werden weitergegeben.
+
+        `implicit` steuert die serverseitige implizite Maskierung, außer bei Bot-Mitgliedern.
+        """
+        data = await self._state.http.get_channel_member_permissions(self.id, member_id, implicit=implicit)
+        return Permissions(int(data['permissions']))
+
+    async def fetch_role_permissions(self, role_id: int, *, implicit: bool = True) -> Permissions:
+        """Liest Kanalrechte der angegebenen Rolle und @everyone inklusive ihrer Overwrites.
+
+        `implicit` steuert die implizite Maskierung. Discord-Fehler werden weitergegeben.
+        """
+        data = await self._state.http.get_channel_role_permissions(self.id, role_id, implicit=implicit)
+        return Permissions(int(data['permissions']))
+
+
+class GuildChannel(_GuildChannelPermissions):
     """An ABC that details the common operations on a Discord guild channel.
 
     The following implement this ABC:

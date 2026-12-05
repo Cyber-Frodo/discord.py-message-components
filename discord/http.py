@@ -753,6 +753,10 @@ class HTTPClient:
 
     # Message management
 
+    def search_guild_messages(self, guild_id, *, params):
+        """Liest eine Suchseite einschließlich einer möglichen Indexierungsantwort."""
+        return self.request(Route('GET', '/guilds/{guild_id}/messages/search', guild_id=guild_id), params=params)
+
     def start_private_message(self, user_id):
         payload = {
             'recipient_id': user_id
@@ -867,6 +871,20 @@ class HTTPClient:
     def get_message(self, channel_id, message_id):
         r = Route('GET', '/channels/{channel_id}/messages/{message_id}', channel_id=channel_id, message_id=message_id)
         return self.request(r)
+
+    def get_channel_member_permissions(self, channel_id, user_id, *, implicit=True):
+        """Liest die delegierte Kanalberechnung für ein Mitglied als JSON."""
+        return self.request(
+            Route('GET', '/channels/{channel_id}/permissions/member/{user_id}', channel_id=channel_id, user_id=user_id),
+            params={'implicit': str(implicit).lower()},
+        )
+
+    def get_channel_role_permissions(self, channel_id, role_id, *, implicit=True):
+        """Liest die delegierte Kanalberechnung für eine Rolle als JSON."""
+        return self.request(
+            Route('GET', '/channels/{channel_id}/permissions/role/{role_id}', channel_id=channel_id, role_id=role_id),
+            params={'implicit': str(implicit).lower()},
+        )
 
     def get_channel(self, channel_id):
         r = Route('GET', '/channels/{channel_id}', channel_id=channel_id)
@@ -1675,6 +1693,20 @@ class HTTPClient:
 
     def get_roles(self, guild_id):
         return self.request(Route('GET', '/guilds/{guild_id}/roles', guild_id=guild_id))
+
+    def get_guild_member_permissions(self, guild_id, user_id):
+        """Liest die serverweite Discord-Berechtigungsmaske eines Mitglieds."""
+        return self.request(Route('GET', '/guilds/{guild_id}/permissions/member/{user_id}',
+                                  guild_id=guild_id, user_id=user_id))
+
+    def get_guild_role_permissions(self, guild_id, role_id):
+        """Liest die serverweite Discord-Berechtigungsmaske einer Rolle und von @everyone."""
+        return self.request(Route('GET', '/guilds/{guild_id}/permissions/role/{role_id}',
+                                  guild_id=guild_id, role_id=role_id))
+
+    def get_guild_role_member_counts(self, guild_id):
+        """Liest die serverseitigen Mitgliederzahlen je Rolle."""
+        return self.request(Route('GET', '/guilds/{guild_id}/roles/member-counts', guild_id=guild_id))
 
     def edit_role(self, guild_id, role_id, *, reason=None, **fields):
         r = Route('PATCH', '/guilds/{guild_id}/roles/{role_id}', guild_id=guild_id, role_id=role_id)

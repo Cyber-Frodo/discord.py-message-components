@@ -7,6 +7,7 @@ what a reader needs to judge the claim, not a generic "worked".
 from __future__ import annotations
 
 import asyncio
+from uuid import uuid4
 
 import discord
 from harness import Ctx, Result, scenario
@@ -270,6 +271,70 @@ async def voice_channel_status_roundtrip(ctx: Ctx) -> Result:
             raise AssertionError('Temporärer Sprachkanal noch vorhanden.')
     return Result('voice_channel_status_roundtrip', True,
                   'Status gesetzt und geleert: 2 Gateway-Events; Opcode 43 bestätigt; Kanal gelöscht.')
+
+
+@scenario('computed_permissions_and_role_counts')
+async def computed_permissions_and_role_counts(ctx: Ctx) -> Result:
+    """Liest die vier Berechtigungsrouten und prüft Rollen-Mengen ohne Änderungen."""
+    guild = ctx.guild
+    member = guild.me
+    everyone = guild.default_role
+    server_member = await guild.fetch_member_permissions(member.id)
+    server_role = await guild.fetch_role_permissions(everyone.id)
+    channel_member = await ctx.channel.fetch_member_permissions(member.id)
+    channel_role = await ctx.channel.fetch_role_permissions(everyone.id, implicit=False)
+    counts = await guild.fetch_role_member_counts()
+    assert server_role == everyone.permissions, 'Discord berechnet @everyone anders als die gespeicherte Basisrolle.'
+    assert server_member.administrator == member.guild_permissions.administrator
+    assert channel_member.view_channel == ctx.channel.permissions_for(member).view_channel
+    expected_role = everyone.permissions
+    allow, deny = ctx.channel.overwrites_for(everyone).pair()
+    expected_role.handle_overwrite(allow.value, deny.value)
+    assert channel_role == expected_role, 'Kanalmaske passt nicht zur Basisrolle und ihrem Overwrite.'
+    assert everyone.id not in counts and all(isinstance(value, int) and value >= 0 for value in counts.values())
+    roles = [role for role in member.roles if role.id != everyone.id]
+    assert roles and all(counts.get(role.id, 0) >= 1 for role in roles), 'Bot-Rolle fehlt in den Mitgliederzahlen.'
+    return Result('computed_permissions_and_role_counts', True,
+                  f'4 Rechteabfragen und Rollenanzahlen bestätigt; {len(counts)} Rollen ohne @everyone.')
+
+
+@scenario('guild_message_search_roundtrip')
+async def guild_message_search_roundtrip(ctx: Ctx) -> Result:
+    """Findet eine frische Testnachricht per Discord-Suche und bestätigt ihre Löschung."""
+    marker = f'libtest{uuid4().hex}'
+    message = await ctx.channel.send(marker)
+    loop = asyncio.get_running_loop()
+    deadline = loop.time() + 90
+    attempts = 0
+    indexing_responses = 0
+    found = False
+    try:
+        while (remaining := deadline - loop.time()) > 0:
+            page = await asyncio.wait_for(ctx.guild.search_messages(
+                marker, channel_id=[ctx.channel.id], author_id=[ctx.client.user.id], limit=5, pinned=False,
+            ), timeout=remaining)
+            attempts += 1
+            if page.retry_after is not None:
+                indexing_responses += 1
+            if any(hit.id == message.id and hit.channel.id == ctx.channel.id and hit.content == marker
+                   for hit in page.messages):
+                found = True
+                assert page.total_results is not None and page.total_results >= 1
+                break
+            delay = max(page.retry_after or 0, min(attempts, 4))
+            if delay >= deadline - loop.time():
+                break
+            await asyncio.sleep(delay)
+    finally:
+        await message.delete()
+        try:
+            await ctx.channel.fetch_message(message.id)
+        except discord.NotFound:
+            pass
+        else:
+            raise AssertionError('Such-Testnachricht ist noch abrufbar.')
+    return Result('guild_message_search_roundtrip', found,
+                  f'Treffer={found}, Abfragen={attempts}, HTTP 202={indexing_responses}, Löschung bestätigt.')
 
 
 # --- Modals (interactive: a human has to click and submit) -------------------

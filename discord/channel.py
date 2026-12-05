@@ -884,7 +884,7 @@ class ThreadMember:
         return f'<@{self.id}>'
 
 
-class ThreadChannel(abc.Messageable, Hashable):
+class ThreadChannel(abc._GuildChannelPermissions, abc.Messageable, Hashable):
     """
     Represents a thread in a guild
 

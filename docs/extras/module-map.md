@@ -2,7 +2,7 @@
 
 # Module map
 
-All **96 modules** under `discord/`, **66,668 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **97 modules** under `discord/`, **66,878 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -12,9 +12,9 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 
 | Module | Lines | Purpose |
 | --- | ---: | --- |
-| [`discord`](#discord) | 82 | Package entry point: re-exports the public API (`from .x import *`), defines `__version__` and the `version_info` tuple. |
+| [`discord`](#discord) | 83 | Package entry point: re-exports the public API (`from .x import *`), defines `__version__` and the `version_info` tuple. |
 | [`__main__`](#discord__main__) | 317 | `python -m discord` command line: prints versions, scaffolds a new bot (`newbot`) or cog (`newcog`). |
-| [`abc`](#discordabc) | 1,600 | Abstract base classes shared by channels and users: `Messageable` (send/history/typing), `GuildChannel` (permissions, overwrites, invites), `Connectable` (voice connect). |
+| [`abc`](#discordabc) | 1,622 | Abstract base classes shared by channels and users: `Messageable` (send/history/typing), `GuildChannel` (permissions, overwrites, invites), `Connectable` (voice connect). |
 | [`activity`](#discordactivity) | 854 | Presence activities (game, streaming, Spotify, custom status) and `create_activity()`, which turns gateway payloads into the right class. |
 | [`appinfo`](#discordappinfo) | 291 | The bot application's own info (`AppInfo`, from `GET /oauth2/applications/@me`) and its install parameters. |
 | [`application_commands`](#discordapplication_commands) | 2,492 | Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered. |
@@ -47,8 +47,8 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`file`](#discordfile) | 173 | `File` (upload with a message) and `UploadFile` (attachment upload helper). |
 | [`flags`](#discordflags) | 1,552 | Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`), user/guild-member/application/SKU flags, member cache flags. |
 | [`gateway`](#discordgateway) | 1,222 | WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) that feeds every event into the parsers in `state`, and the voice gateway (v8, DAVE opcodes, binary frames). |
-| [`guild`](#discordguild) | 4,031 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
-| [`http`](#discordhttp) | 2,060 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
+| [`guild`](#discordguild) | 4,063 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
+| [`http`](#discordhttp) | 2,092 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
 | [`integrations`](#discordintegrations) | 439 | Guild integrations (Twitch/YouTube/bot integrations) and their applications and accounts. |
 | [`interactions`](#discordinteractions) | 1,995 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
 | [`invite`](#discordinvite) | 471 | `Invite` and the partial guild/channel objects an invite carries. |
@@ -78,6 +78,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`reaction`](#discordreaction) | 231 | `Reaction` on a message: emoji, count, `users()` iterator, remove/clear. |
 | [`role`](#discordrole) | 467 | `Role` and `RoleTags` (bot/integration/premium-subscriber roles). |
 | [`scheduled_event`](#discordscheduled_event) | 418 | `GuildScheduledEvent`: create/edit/start/end, interested users. |
+| [`search`](#discordsearch) | 123 | Filter, Trefferseiten und Indexierungsantworten der serverweiten Nachrichtensuche. |
 | [`shard`](#discordshard) | 544 | `AutoShardedClient`: runs several gateway shards in one process and multiplexes their events. |
 | [`sink`](#discordsink) | 278 | Voice receive: `RawData` splits an RTP packet (CSRC list, header-extension preamble), `Sink` writes decoded audio to files, `Filters` limits what is recorded. |
 | [`soundboard`](#discordsoundboard) | 245 | `SoundboardSound` plus trimming/encoding of uploaded sounds (pydub, imported softly). |
@@ -113,11 +114,11 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 
 ### `discord`
 
-`discord/__init__.py` · 82 lines
+`discord/__init__.py` · 83 lines
 
 Package entry point: re-exports the public API (`from .x import *`), defines `__version__` and the `version_info` tuple.
 
-- **Imports:** `abc`, `activity`, `appinfo`, `application_commands`, `asset`, `audit_logs`, `automod`, `channel`, `client`, `colour`, `components`, `embeds`, `emoji`, `enums`, `errors`, `file`, `flags`, `guild`, `integrations`, `interactions`, `invite`, `member`, `mentions`, `message`, `monetization`, `object`, `onboarding`, `opus`, `partial_emoji`, `permissions`, `player`, `poll`, `raw_models`, `reaction`, `role`, `scheduled_event`, `shard`, `sink`, `soundboard`, `sticker`, `team`, `template`, `user`, `utils`, `voice_client`, `webhook`, `welcome_screen`, `widget`
+- **Imports:** `abc`, `activity`, `appinfo`, `application_commands`, `asset`, `audit_logs`, `automod`, `channel`, `client`, `colour`, `components`, `embeds`, `emoji`, `enums`, `errors`, `file`, `flags`, `guild`, `integrations`, `interactions`, `invite`, `member`, `mentions`, `message`, `monetization`, `object`, `onboarding`, `opus`, `partial_emoji`, `permissions`, `player`, `poll`, `raw_models`, `reaction`, `role`, `scheduled_event`, `search`, `shard`, `sink`, `soundboard`, `sticker`, `team`, `template`, `user`, `utils`, `voice_client`, `webhook`, `welcome_screen`, `widget`
 - **Imported by:** `__main__`, `abc`, `appinfo`, `asset`, `audit_logs`, `auto_updater`, `automod`, `channel`, `client`, `components`, `embeds`, `emoji`, `ext.commands.bot`, `ext.commands.cog`, `ext.commands.converter`, `ext.commands.core`, `ext.tasks`, `gateway`, `guild`, `http`, `interactions`, `member`, `message`, `monetization`, `oauth2.http`, `object`, `onboarding`, `partial_emoji`, `poll`, `scheduled_event`, `shard`, `state`, `team`, `types.message`, `user`, `voice_client`, `webhook`
 
 ### `discord.__main__`
@@ -132,7 +133,7 @@ Functions: `show_version()`, `core()`, `to_path()`, `newbot()`, `newcog()`, `add
 
 ### `discord.abc`
 
-`discord/abc.py` · 1,600 lines
+`discord/abc.py` · 1,622 lines
 
 Abstract base classes shared by channels and users: `Messageable` (send/history/typing), `GuildChannel` (permissions, overwrites, invites), `Connectable` (voice connect).
 
@@ -141,7 +142,7 @@ Abstract base classes shared by channels and users: `Messageable` (send/history/
 | `Snowflake` | `Protocol` | An ABC that details the common operations on a Discord model. |
 | `User` | `Snowflake`, `Protocol` | An ABC that details the common operations on a Discord user. |
 | `PrivateChannel` | `Snowflake`, `Protocol` | An ABC that details the common operations on a private Discord channel. |
-| `GuildChannel` | -- | An ABC that details the common operations on a Discord guild channel. |
+| `GuildChannel` | `_GuildChannelPermissions` | An ABC that details the common operations on a Discord guild channel. |
 | `Messageable` | -- | An ABC that details the common operations on a model that can send messages. |
 | `Connectable` | `Protocol` | An ABC that details the common operations on a channel that can |
 | `Mentionable` | -- | This class can be used as an annotation for a slash-command option to allow both `Member` and `Role` |
@@ -298,7 +299,7 @@ All channel types: text, thread, voice, stage, category, DM, group DM, forum (wi
 | --- | --- | --- |
 | `TextChannel` | `abc.Messageable`, `abc.GuildChannel`, `Hashable` | Represents a Discord guild text channel. |
 | `ThreadMember` | -- | Represents a minimal `Member` that has joined a `ThreadChannel` or `ForumPost` |
-| `ThreadChannel` | `abc.Messageable`, `Hashable` | Represents a thread in a guild |
+| `ThreadChannel` | `abc._GuildChannelPermissions`, `abc.Messageable`, `Hashable` | Represents a thread in a guild |
 | `VocalGuildChannel` | `abc.Connectable`, `abc.GuildChannel`, `abc.Messageable` | -- |
 | `VoiceChannel` | `VocalGuildChannel`, `abc.Messageable` | Represents a Discord guild voice channel. |
 | `StageChannel` | `VocalGuildChannel`, `abc.Messageable` | Represents a Discord guild stage channel. |
@@ -313,7 +314,7 @@ All channel types: text, thread, voice, stage, category, DM, group DM, forum (wi
 
 - **Imports:** `discord`, `abc`, `asset`, `components`, `enums`, `errors`, `flags`, `http`, `invite`, `iterators`, `message`, `mixins`, `partial_emoji`, `permissions`, `utils`, `webhook`
 - **Type only:** `embeds`, `file`, `guild`, `member`, `mentions`, `role`, `scheduled_event`, `state`, `types.channel`, `user`
-- **Imported by:** `discord`, `abc`, `application_commands`, `client`, `guild`, `interactions`, `iterators`, `member`, `message`, `onboarding`, `scheduled_event`, `state`, `user`, `utils`, `webhook`
+- **Imported by:** `discord`, `abc`, `application_commands`, `client`, `guild`, `interactions`, `iterators`, `member`, `message`, `onboarding`, `scheduled_event`, `search`, `state`, `user`, `utils`, `webhook`
 
 ### `discord.client`
 
@@ -494,7 +495,7 @@ Every enum of the API (channel types, component types, button styles, interactio
 
 Functions: `try_enum()`
 
-- **Imported by:** `discord`, `abc`, `activity`, `application_commands`, `audit_logs`, `automod`, `channel`, `client`, `components`, `ext.commands.cooldowns`, `flags`, `gateway`, `guild`, `http`, `integrations`, `interactions`, `invite`, `member`, `message`, `monetization`, `oauth2.enums`, `oauth2.http`, `oauth2.models`, `onboarding`, `raw_models`, `reaction`, `scheduled_event`, `shard`, `state`, `sticker`, `team`, `template`, `user`, `utils`, `webhook`, `widget`
+- **Imported by:** `discord`, `abc`, `activity`, `application_commands`, `audit_logs`, `automod`, `channel`, `client`, `components`, `ext.commands.cooldowns`, `flags`, `gateway`, `guild`, `http`, `integrations`, `interactions`, `invite`, `member`, `message`, `monetization`, `oauth2.enums`, `oauth2.http`, `oauth2.models`, `onboarding`, `raw_models`, `reaction`, `scheduled_event`, `search`, `shard`, `state`, `sticker`, `team`, `template`, `user`, `utils`, `webhook`, `widget`
 
 ### `discord.errors`
 
@@ -530,7 +531,7 @@ The library's exception hierarchy: HTTP errors (`Forbidden`, `NotFound`, ...), g
 
 Functions: `flatten_error_dict()`
 
-- **Imported by:** `discord`, `abc`, `asset`, `auto_updater`, `automod`, `channel`, `client`, `components`, `ext.commands.errors`, `gateway`, `guild`, `http`, `integrations`, `interactions`, `iterators`, `member`, `message`, `oauth2.client`, `oauth2.errors`, `oauth2.http`, `oggparse`, `opus`, `player`, `role`, `scheduled_event`, `shard`, `sink`, `utils`, `voice_client`, `webhook`
+- **Imported by:** `discord`, `abc`, `asset`, `auto_updater`, `automod`, `channel`, `client`, `components`, `ext.commands.errors`, `gateway`, `guild`, `http`, `integrations`, `interactions`, `iterators`, `member`, `message`, `oauth2.client`, `oauth2.errors`, `oauth2.http`, `oggparse`, `opus`, `player`, `role`, `scheduled_event`, `search`, `shard`, `sink`, `utils`, `voice_client`, `webhook`
 
 ### `discord.ext.commands`
 
@@ -826,7 +827,7 @@ WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) tha
 
 ### `discord.guild`
 
-`discord/guild.py` · 4,031 lines
+`discord/guild.py` · 4,063 lines
 
 `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods.
 
@@ -837,13 +838,13 @@ WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) tha
 
 Functions: `default_callback()`
 
-- **Imports:** `discord`, `application_commands`, `asset`, `automod`, `channel`, `colour`, `emoji`, `enums`, `errors`, `file`, `flags`, `integrations`, `invite`, `iterators`, `member`, `mixins`, `onboarding`, `permissions`, `role`, `scheduled_event`, `soundboard`, `sticker`, `template`, `user`, `utils`, `webhook`, `welcome_screen`, `widget`
+- **Imports:** `discord`, `application_commands`, `asset`, `automod`, `channel`, `colour`, `emoji`, `enums`, `errors`, `file`, `flags`, `integrations`, `invite`, `iterators`, `member`, `mixins`, `onboarding`, `permissions`, `role`, `scheduled_event`, `search`, `soundboard`, `sticker`, `template`, `user`, `utils`, `webhook`, `welcome_screen`, `widget`
 - **Type only:** `abc`, `ext.commands`, `state`, `types`, `types.guild`, `voice_client`
-- **Imported by:** `discord`, `abc`, `appinfo`, `application_commands`, `asset`, `automod`, `channel`, `client`, `integrations`, `interactions`, `iterators`, `member`, `message`, `monetization`, `onboarding`, `scheduled_event`, `soundboard`, `state`, `sticker`, `template`, `user`, `utils`, `webhook`
+- **Imported by:** `discord`, `abc`, `appinfo`, `application_commands`, `asset`, `automod`, `channel`, `client`, `integrations`, `interactions`, `iterators`, `member`, `message`, `monetization`, `onboarding`, `scheduled_event`, `search`, `soundboard`, `state`, `sticker`, `template`, `user`, `utils`, `webhook`
 
 ### `discord.http`
 
-`discord/http.py` · 2,060 lines
+`discord/http.py` · 2,092 lines
 
 `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup.
 
@@ -994,7 +995,7 @@ Functions: `convert_emoji_reaction()`, `flatten_handlers()`, `implement_partial_
 
 - **Imports:** `discord`, `channel`, `components`, `embeds`, `emoji`, `enums`, `errors`, `file`, `flags`, `guild`, `http`, `member`, `mixins`, `partial_emoji`, `poll`, `reaction`, `sticker`, `utils`
 - **Type only:** `abc`, `mentions`, `role`, `state`, `types.message`, `types.user`, `user`
-- **Imported by:** `discord`, `abc`, `application_commands`, `channel`, `client`, `ext.commands.cog`, `http`, `interactions`, `member`, `poll`, `raw_models`, `reaction`, `state`, `user`, `webhook`
+- **Imported by:** `discord`, `abc`, `application_commands`, `channel`, `client`, `ext.commands.cog`, `http`, `interactions`, `member`, `poll`, `raw_models`, `reaction`, `search`, `state`, `user`, `webhook`
 
 ### `discord.mixins`
 
@@ -1361,6 +1362,21 @@ Payload objects for `on_raw_*` events that fire even when the message is not cac
 - **Imports:** `discord`, `enums`, `errors`, `iterators`, `mixins`, `utils`
 - **Type only:** `asset`, `channel`, `guild`, `state`, `types.guild`, `user`
 - **Imported by:** `discord`, `abc`, `asset`, `channel`, `guild`, `invite`, `iterators`, `state`
+
+### `discord.search`
+
+`discord/search.py` · 123 lines
+
+Filter, Trefferseiten und Indexierungsantworten der serverweiten Nachrichtensuche.
+
+| Class | Bases | Summary |
+| --- | --- | --- |
+| `MessageSearchFilters` | `TypedDict` | Optionale Discord-Filter; die Namen entsprechen den offiziellen Query-Parametern. |
+| `MessageSearchPage` | -- | Suchseite oder vorläufige Indexierungsantwort. |
+
+- **Imports:** `channel`, `enums`, `errors`
+- **Type only:** `guild`, `message`
+- **Imported by:** `discord`, `guild`
 
 ### `discord.shard`
 

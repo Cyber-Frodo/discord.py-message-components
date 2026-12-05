@@ -546,6 +546,11 @@ RawBulkMessageDeleteEvent
 .. autoclass:: RawBulkMessageDeleteEvent()
     :members:
 
+Nachrichtensuche
+~~~~~~~~~~~~~~~~
+
+.. autoclass:: MessageSearchPage
+
 Server-Identitäten und Rollenfarben
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

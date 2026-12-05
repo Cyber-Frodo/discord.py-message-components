@@ -50,9 +50,9 @@ plus the upload limit. Priority 2 is open.
 | 2026-04-20 | **Voice channel status** `PUT /channels/{id}/voice-status`, `SET_VOICE_CHANNEL_STATUS` `1 << 48`, opcode 43, two gateway events | Status und Opcode 43 live, Startzeit-Event offline — [Sprachkanalstatus](server-identity-role-colors-voice-status.md) |
 | 2026-06-24 | Edit attachment `description`/`is_spoiler` | **No** |
 | 2026-07-16 | `app_permissions` on resolved channels | **No** — `app_permissions` exists only on the interaction itself (`interactions.py`) |
-| 2025-12-09 | Get guild role member counts | **No** |
-| 2026-03-19 | Search guild messages (needs Message Content) | **No** |
-| 2026-10-30 | Member/role permission endpoints (guild and channel) | **No** |
+| 2025-12-09 | Get guild role member counts | Live geprüft — [Server-Abfragen](server-queries.md) |
+| 2026-03-19 | Search guild messages (needs Message Content) | Treffer und Löschung live, HTTP 202 offline geprüft — [Server-Abfragen](server-queries.md) |
+| 2026-10-30 | Member/role permission endpoints (guild and channel) | Vier GET-Routen live geprüft — [Server-Abfragen](server-queries.md) |
 | 2026-01-13, 09-18 | Invite target users, `role_ids` on invites | **No** |
 | 2026-10-29 | Audit log `CHANNEL_POSITION_UPDATE` (16), `ROLE_POSITION_UPDATE` (33), voice status (192, 193) | **No** |
 | 2026-10-28 | Content-scan flags on attachments/embeds | **No** |

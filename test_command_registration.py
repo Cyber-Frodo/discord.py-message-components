@@ -8,9 +8,12 @@ BOT_DM 1, PRIVATE_CHANNEL 2; ``dm_permission`` is deprecated.
 
 import unittest
 import warnings
+from types import SimpleNamespace
+from unittest.mock import AsyncMock
 
 import discord
 from discord.application_commands import MessageCommand, SlashCommand, UserCommand
+from discord.ext import commands
 
 GUILD = discord.InteractionContextType.guild
 BOT_DM = discord.InteractionContextType.bot_dm
@@ -67,6 +70,48 @@ class AllowDmTests(unittest.TestCase):
         self.assertEqual([w for w in caught if issubclass(w.category, DeprecationWarning)], [])
         self.assertIs(command.allow_dm, False)
         self.assertEqual(command.contexts, {GUILD})
+
+
+class SubcommandDmTests(unittest.IsolatedAsyncioTestCase):
+    """Check the global registration body after two decorators merge contexts."""
+
+    async def test_merge_and_explicit_override_reach_http(self) -> None:
+        """Exercise both decorator paths and retain an explicit False on the first child."""
+        async def cog_callback(self, interaction):
+            """Dummy Cog callback with the expected signature."""
+
+        for use_cog in (False, True):
+            for initial, added, override, expected_contexts, expected_dm in (
+                ({}, [GUILD], {}, {0}, False),
+                ({'allowed_contexts': [GUILD]}, [BOT_DM], {}, {0, 1}, True),
+                ({'allowed_contexts': [GUILD]}, [BOT_DM], {'allow_dm': False}, {0, 1}, False),
+            ):
+                with self.subTest(cog=use_cog, initial=initial, added=added, override=override):
+                    client = discord.Client()
+                    client.app = SimpleNamespace(id=1, name='test')
+                    client.http.request = AsyncMock(return_value=[])
+                    if use_cog:
+                        class ProbeCog(commands.Cog):
+                            """Isolated Cog registry for one test case."""
+
+                            __application_commands_by_type__ = {'chat_input': {}, 'message': {}, 'user': {}}
+
+                        decorator = ProbeCog.slash_command
+                        callback = cog_callback
+                        client._application_commands_by_type = ProbeCog.__application_commands_by_type__
+                    else:
+                        decorator = client.slash_command
+                        callback = func
+                    with warnings.catch_warnings():
+                        warnings.simplefilter('ignore', DeprecationWarning)
+                        decorator(name='first', base_name='probe', **initial, **override)(callback)
+                        decorator(name='second', base_name='probe', allowed_contexts=added)(callback)
+                    await client._sync_commands()
+                    request = client.http.request.await_args
+                    self.assertEqual(request.args[0].method, 'PUT')
+                    payload, = request.kwargs['json']
+                    self.assertEqual(set(payload['contexts']), expected_contexts)
+                    self.assertIs(payload['dm_permission'], expected_dm)
 
 
 class SyncCompareTests(unittest.TestCase):

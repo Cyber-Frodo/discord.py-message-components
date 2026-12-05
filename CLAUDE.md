@@ -153,7 +153,7 @@ unabhängig. Details: `docs/extras/voice-dave.md`.
 2. **Prüfen:** `py -m py_compile $(git ls-files 'discord/*.py')`, dann ein
    Offline-Test gegen die dokumentierte Nutzlast, dann ein Live-Test auf einem
    Test-Server. „Gebaut“ und „belegt“ auf der Fachseite getrennt festhalten.
-   Alle Offline-Tests: `py -m unittest test_command_registration test_embed_app_flags test_profile_invites_options
+   Alle Offline-Tests: `py -m unittest test_client_shutdown test_command_registration test_embed_app_flags test_profile_invites_options
    test_guild_identity_colors_voice test_guild_queries test_message_metadata
    test_poll_and_forward`, dazu `py test_encryption.py`. Alle automatischen
    Live-Szenarien: `py tools/live_test/run.py`. Cogs beider Bots vor und nach

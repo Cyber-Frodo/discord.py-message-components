@@ -11,9 +11,9 @@ Setup: copy ``.env.example`` to ``.env`` (git-ignored) and fill in
     py tools/live_test/run.py pins rate       # only scenarios whose name contains one of the words
     py tools/live_test/run.py --list
 
-Scenarios that need a human (opening a modal, clicking) are marked
-``interactive`` and only run when named explicitly; they post a button and
-wait up to ``INTERACTIVE_TIMEOUT`` seconds for the click.
+Scenarios marked ``opt_in`` only run when named explicitly. Scenarios that
+need a human (opening a modal, clicking) are marked ``interactive`` and also
+require explicit selection; they wait for the user to finish the interaction.
 
 Why a script and not unit tests: what breaks in this library is almost always
 the contract with Discord (payload shapes, routes, permissions). Only Discord
@@ -61,15 +61,17 @@ class Scenario:
     name: str
     func: Callable[['Ctx'], Awaitable[Result]]
     interactive: bool = False
+    opt_in: bool = False
 
 
 SCENARIOS: list[Scenario] = []
 
 
-def scenario(name: str, *, interactive: bool = False):
-    """Register an async scenario ``func(ctx) -> Result`` under *name*."""
+def scenario(name: str, *, interactive: bool = False, opt_in: bool = False):
+    """Register a scenario by name; interactive and opt-in tests are not run by default."""
     def deco(func):
-        SCENARIOS.append(Scenario(name, func, interactive))
+        """Store the callable and return it unchanged."""
+        SCENARIOS.append(Scenario(name, func, interactive, opt_in))
         return func
     return deco
 
@@ -148,13 +150,19 @@ def main(argv: list[str]) -> int:
 
     if '--list' in argv:
         for sc in SCENARIOS:
-            print(sc.name + ('  (interactive)' if sc.interactive else ''))
+            mode = '  (interactive)' if sc.interactive else ('  (opt-in)' if sc.opt_in else '')
+            print(sc.name + mode)
         return 0
     words = [a for a in argv if not a.startswith('-')]
     if words:
-        selected = [s for s in SCENARIOS if any(w in s.name for w in words)]
+        selected = [s for s in SCENARIOS if s.name in words or (
+            not s.opt_in and any(w in s.name for w in words)
+        )]
     else:
-        selected = [s for s in SCENARIOS if not s.interactive]
+        selected = [s for s in SCENARIOS if not s.interactive and not s.opt_in]
+    if not selected:
+        print('No scenarios matched. Use --list and pass the full name for opt-in scenarios.', file=sys.stderr)
+        return 2
 
     env = load_env()
     intents = discord.Intents.default()

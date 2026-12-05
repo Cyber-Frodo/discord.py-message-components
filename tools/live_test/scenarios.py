@@ -411,6 +411,69 @@ async def audit_modern_actions_readback(ctx: Ctx) -> Result:
     return Result('audit_modern_actions_readback', True, f'{count} Einträge gelesen; belegte Typen={present}.')
 
 
+@scenario('audit_channel_position_roundtrip', opt_in=True)
+async def audit_channel_position_roundtrip(ctx: Ctx) -> Result:
+    """Swap two temporary text channels, verify audit type 16, and verify cleanup.
+
+    The context must point to a dedicated test guild. Returns a skipped result
+    on other guilds; API and verification failures propagate to the harness.
+    """
+    name = 'audit_channel_position_roundtrip'
+    if ctx.guild.name != 'Development Tests':
+        return Result(name, None, 'Requires the dedicated Development Tests guild.')
+
+    tag = uuid4().hex[:8]
+    reason = f'Discord-Lib position test {tag}'
+    created = []
+    try:
+        for label in ('a', 'b'):
+            created.append(await ctx.guild.create_text_channel(f'libtest-position-{tag}-{label}', reason=reason))
+        first, second = [await ctx.client.fetch_channel(channel.id) for channel in created]
+        assert first.position != second.position, 'Test channels did not receive distinct positions.'
+        await ctx.client.http.bulk_channel_update(ctx.guild.id, [
+            {'id': first.id, 'position': second.position},
+            {'id': second.id, 'position': first.position},
+        ], reason=reason)
+        actual = tuple([(await ctx.client.fetch_channel(channel.id)).position for channel in created])
+        assert actual == (second.position, first.position), f'Positions after swap: {actual!r}.'
+
+        action = discord.AuditLogAction.channel_position_update
+        deadline = asyncio.get_running_loop().time() + 15
+        while True:
+            async for entry in ctx.guild.audit_logs(limit=5, user=ctx.client.user, action=action):
+                if entry.reason == reason:
+                    assert entry.action is action
+                    count = getattr(entry.extra, 'count', None)
+                    assert isinstance(count, int) and count > 0, f'Invalid audit position count: {count!r}.'
+                    break
+            else:
+                if asyncio.get_running_loop().time() >= deadline:
+                    raise AssertionError('No matching CHANNEL_POSITION_UPDATE audit entry within 15 seconds.')
+                await asyncio.sleep(0.5)
+                continue
+            break
+    finally:
+        cleanup_errors = []
+        for channel in created:
+            try:
+                try:
+                    await channel.delete(reason=reason)
+                except discord.NotFound:
+                    pass  # Still verify absence with a fresh GET.
+                await ctx.client.fetch_channel(channel.id)
+            except discord.NotFound:
+                continue
+            except discord.HTTPException as error:
+                cleanup_errors.append(f'{channel.name}: {error}')
+            else:
+                cleanup_errors.append(f'{channel.name}: still exists after deletion')
+        if cleanup_errors:
+            raise AssertionError('; '.join(cleanup_errors))
+
+    return Result(name, True, f'Positions {first.position, second.position} -> {actual}; '
+                              f'audit type 16 count={count}; both deletions verified.')
+
+
 @scenario('message_actor_readback')
 async def message_actor_readback(ctx: Ctx) -> Result:
     """Sucht in vorhandenen Systemnachrichten nach einem Akteur; loggt nur Zähler."""
@@ -628,6 +691,51 @@ async def context_commands_roundtrip(ctx: Ctx) -> Result:
         for command_id in created:
             await ctx.client.http.delete_application_command(app_id, command_id, guild_id=ctx.guild.id)
     return Result('context_commands_roundtrip', ok, '; '.join(lines))
+
+
+@scenario('subcommand_dm_roundtrip', opt_in=True)
+async def subcommand_dm_roundtrip(ctx: Ctx) -> Result:
+    """Register and remove one uniquely named global command on the test bot.
+
+    Requires the dedicated test guild. Reports Discord's stored contexts and
+    DM flag; registration, comparison and cleanup failures reach the harness.
+    """
+    name = 'subcommand_dm_roundtrip'
+    if ctx.guild.name != 'Development Tests' or ctx.client.user.name != 'Testbot01':
+        return Result(name, None, 'Requires the dedicated test application and guild.')
+
+    async def probe(interaction) -> None:
+        """Provide the callback signature; this registration test does not invoke it."""
+
+    base = f'libtest-subcommand-{uuid4().hex[:8]}'
+    model = discord.Client(loop=ctx.client.loop)
+    contexts = discord.InteractionContextType
+    model.slash_command(name='first', base_name=base, allowed_contexts=[contexts.guild])(probe)
+    second = model.slash_command(name='second', base_name=base, allowed_contexts=[contexts.bot_dm])(probe)
+    command = second.parent
+    payload = command.to_dict()
+    assert set(payload['contexts']) == {0, 1} and payload['dm_permission'] is True
+
+    http = ctx.client.http
+    app_id = (await ctx.client.application_info()).id
+    existing = await http.get_application_commands(app_id)
+    assert not any(item['name'] == base for item in existing), 'The random test name already exists.'
+    created = await http.create_application_command(app_id, payload)
+    command_id = created['id']
+    try:
+        stored = await http.get_application_commands(app_id, command_id=command_id)
+        assert set(stored['contexts']) == {0, 1}, f'Unexpected stored contexts: {stored.get("contexts")!r}.'
+        assert stored.get('dm_permission') is True, 'Discord did not store DM permission.'
+        assert command == stored, 'Startup sync would re-upload the unchanged test command.'
+    finally:
+        await http.delete_application_command(app_id, command_id)
+        try:
+            await http.get_application_commands(app_id, command_id=command_id)
+        except discord.NotFound:
+            pass
+        else:
+            raise AssertionError('Temporary global test command still exists.')
+    return Result(name, True, 'Stored contexts=[0, 1], dm_permission=True; sync equal; deletion verified.')
 
 
 @scenario('interaction_permissions_interactive', interactive=True)

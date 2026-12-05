@@ -892,7 +892,7 @@ class Cog(metaclass=CogMeta):
                     else:
                         if base_desc:
                             base_command.description = base_desc
-                        if allow_dm is not MISSING:
+                        if allow_dm is not MISSING and allow_dm is not None:
                             base_command.allow_dm = allow_dm
                         if is_nsfw is not MISSING:
                             base_command.is_nsfw = is_nsfw

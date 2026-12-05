@@ -11,7 +11,9 @@ route, flag or bit (2026-12-05). "No" means 0 hits, not "probably not".
 
 **Status 2026-12-05 evening:** priority 1 is implemented (details and what is
 not yet proven live: [flags-and-enums.md](flags-and-enums.md#discord-api-catch-up-of-2026-12-05)),
-plus the upload limit. Priority 2 is open.
+plus the upload limit. Priority 2 coverage and remaining live checks are
+listed below. The official change log was rechecked on 2026-12-05; its
+latest entry was still 2026-11-30.
 
 > **No prefix-command removal.** The change log has no entry that removes
 > prefix commands, and no date around 2026-12-30. What changed (2026-06-10):
@@ -54,7 +56,7 @@ plus the upload limit. Priority 2 is open.
 | 2026-03-19 | Search guild messages (needs Message Content) | Hit and deletion live, HTTP 202 offline — [Guild queries](server-queries.md) |
 | 2026-10-30 | Member/role permission endpoints (guild and channel) | Four GET routes live — [Guild queries](server-queries.md) |
 | 2026-01-13, 09-18 | Invite target users, `role_ids` on invites | **Yes, live 2026-12-05** incl. CSV upload — [Profile, invites, flags](profile-invites-flags.md) |
-| 2026-10-29 | Audit log `CHANNEL_POSITION_UPDATE` (16), `ROLE_POSITION_UPDATE` (33), voice status (192, 193) | 33/192/193 live, 16 offline; 192/193 existed under older names — [Attachments and audit log](message-metadata-audit.md) |
+| 2026-10-29 | Audit log `CHANNEL_POSITION_UPDATE` (16), `ROLE_POSITION_UPDATE` (33), voice status (192, 193) | 16/33/192/193 live; 192/193 existed under older names — [Attachments and audit log](message-metadata-audit.md) |
 | 2026-10-28 | Content-scan flags on attachments/embeds | **Yes** — attachments: [message-metadata-audit.md](message-metadata-audit.md); embeds: [Profile, invites, flags](profile-invites-flags.md) (`is_animated` live) |
 | 2026-11-30 | `actor` on `USER_JOIN` system messages | Model and partial update offline — [Attachments and audit log](message-metadata-audit.md) |
 | 2026-05-07 | `flags_new` on applications (bits above 30) | **Yes, live** — [Profile, invites, flags](profile-invites-flags.md) |

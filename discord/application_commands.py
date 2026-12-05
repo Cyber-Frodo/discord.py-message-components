@@ -330,15 +330,24 @@ class ApplicationCommand:
                 category=DeprecationWarning
             )
 
-        # None = not passed: derive it from contexts, or allow DMs as before when there are none
-        if ad is None:
-            ad = (InteractionContextType.bot_dm in self.contexts) if self.contexts else True
-        self.allow_dm = ad
+        self._allow_dm = ad
         self.name_localizations: Localizations = kwargs.get('name_localizations') or Localizations()
         self.description_localizations: Localizations = kwargs.get('description_localizations') or Localizations()
 
     def __getitem__(self, item) -> Any:
         return getattr(self, item)
+
+    @property
+    def allow_dm(self) -> bool:
+        """Whether the command allows bot DMs; derives from current contexts unless set explicitly."""
+        if self._allow_dm is not None:
+            return self._allow_dm
+        return not self.contexts or InteractionContextType.bot_dm in self.contexts
+
+    @allow_dm.setter
+    def allow_dm(self, value: Optional[bool]) -> None:
+        """Set an explicit legacy value, or pass None to derive it from contexts."""
+        self._allow_dm = value
 
     def _set_allow_dm(self, value: bool):
         """Set ``allow_dm`` from an API payload without the deprecation warning; returns ``self``."""

@@ -71,15 +71,20 @@ PowerShell or Git Bash, from the fork:
 
 ```powershell
 py -m unittest -v test_message_metadata
-py tools/live_test/run.py attachment_metadata_roundtrip audit_modern_actions_readback message_actor_readback
+py tools/live_test/run.py attachment_metadata_roundtrip audit_modern_actions_readback audit_channel_position_roundtrip message_actor_readback
 ```
 
 On 2026-12-05 a fresh GET and a CDN download confirmed setting and removing
 description and spoiler. Both attachment IDs and both file contents stayed
 unchanged. Afterwards the test message could no longer be fetched. The
-audit sample held 9 entries of types 33, 192 and 193. Type 16 is proven
-offline against its documented gateway payload. `actor` is also only checked
-offline; the test guild has no system channel for reading it back.
+audit sample held 9 entries of types 33, 192 and 193. In the dedicated test
+guild, two temporary channels swapped positions (28/29 to 29/28), and the
+matching audit entry was read back as type 16 with `entry.extra.count == 1`.
+The count is the number of position updates, not the number of moved channels.
+Both test channels returned Not Found on a fresh GET after deletion.
+The type 16 gateway parser is checked offline; the live check reads the
+audit log via REST. `actor` is checked only offline: the test guild has no
+system channel for reading it back.
 
 Specification: [Attachment metadata and flags](https://docs.discord.com/developers/resources/message#attachment-object),
 [Message object](https://docs.discord.com/developers/resources/message#message-object)

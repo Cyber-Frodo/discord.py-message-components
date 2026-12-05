@@ -2,7 +2,7 @@
 
 # Module map
 
-All **97 modules** under `discord/`, **67,561 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **97 modules** under `discord/`, **67,582 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -17,14 +17,14 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`abc`](#discordabc) | 1,641 | Abstract base classes shared by channels and users: `Messageable` (send/history/typing), `GuildChannel` (permissions, overwrites, invites), `Connectable` (voice connect). |
 | [`activity`](#discordactivity) | 854 | Presence activities (game, streaming, Spotify, custom status) and `create_activity()`, which turns gateway payloads into the right class. |
 | [`appinfo`](#discordappinfo) | 291 | The bot application's own info (`AppInfo`, from `GET /oauth2/applications/@me`) and its install parameters. |
-| [`application_commands`](#discordapplication_commands) | 2,520 | Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered. |
+| [`application_commands`](#discordapplication_commands) | 2,529 | Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered. |
 | [`asset`](#discordasset) | 488 | CDN assets (avatars, icons, banners, ...): URL building, size/format checks, `read()`/`save()`. Has no `.url` -- use `str(asset)`. |
 | [`audit_logs`](#discordaudit_logs) | 439 | Audit log entries and the before/after diff of each change, transformed into library objects. |
 | [`auto_updater`](#discordauto_updater) | 230 | Opt-in update notice (`Client(auto_check_for_updates=True)`, default off): asks upstream's `api.discord4py.dev` for the latest release of the installed branch and prints a `pip install` hint. Knows nothing about this fork's branches -- leave it off. |
 | [`automod`](#discordautomod) | 820 | AutoMod rules, trigger metadata, actions and the action-execution event payload. `AutoModAction.to_dict()` is broken (see CLAUDE.md). |
 | [`backoff`](#discordbackoff) | 86 | Exponential backoff with jitter for gateway reconnect attempts. |
 | [`channel`](#discordchannel) | 4,199 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
-| [`client`](#discordclient) | 3,418 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
+| [`client`](#discordclient) | 3,430 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
 | [`colour`](#discordcolour) | 269 | `Colour` (alias `Color`) with RGB helpers and Discord's named palette. |
 | [`components`](#discordcomponents) | 2,711 | Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...). |
 | [`context_managers`](#discordcontext_managers) | 67 | `Typing` -- the context manager behind `async with channel.typing()`; re-triggers the typing indicator every 5 s. |
@@ -189,7 +189,7 @@ The bot application's own info (`AppInfo`, from `GET /oauth2/applications/@me`) 
 
 ### `discord.application_commands`
 
-`discord/application_commands.py` · 2,520 lines
+`discord/application_commands.py` · 2,529 lines
 
 Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered.
 
@@ -318,7 +318,7 @@ All channel types: text, thread, voice, stage, category, DM, group DM, forum (wi
 
 ### `discord.client`
 
-`discord/client.py` · 3,418 lines
+`discord/client.py` · 3,430 lines
 
 The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods.
 

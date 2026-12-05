@@ -356,6 +356,7 @@ class Client:
         self._connection = self._get_state(**options)
         self._connection.shard_count = self.shard_count
         self._closed = False
+        self._closing_task: Optional[asyncio.Task] = None
         self._ready = asyncio.Event()
         self._ws_connected = asyncio.Event()
         self._connection._get_websocket = self._get_websocket
@@ -974,17 +975,19 @@ class Client:
     async def close(self) -> None:
         """|coro|
 
-        Closes the connection to Discord.
+        Closes the connection to Discord. Concurrent callers wait for the same
+        shutdown instead of returning before the HTTP session has closed.
         """
-        if self._closed:
-            return
-        # Set the flag FIRST. It used to be set only after http.close(); in that
-        # window the poll loop in connect() saw the socket close, found
-        # is_closed() still False, tried to reconnect with the already closed
-        # session and died with "RuntimeError: Session is closed" (live test
-        # 2026-12-05, every close() from inside an event handler).
-        self._closed = True
+        if self._closing_task is None:
+            if self._closed:
+                return
+            # Stop the gateway read loop from reconnecting while closing.
+            self._closed = True
+            self._closing_task = self.loop.create_task(self._close_connections())
+        await asyncio.shield(self._closing_task)
 
+    async def _close_connections(self) -> None:
+        """Close voice, gateway and HTTP in order; propagate transport errors after HTTP cleanup."""
         for voice in self.voice_clients:
             try:
                 await voice.disconnect()  # type: ignore
@@ -995,15 +998,17 @@ class Client:
         # Close the gateway first with 1000: closing the HTTP session first aborted the
         # websocket (code 1006, "attempting a reconnect" in the log on every close, measured
         # 2026-12-05) and left Discord with a resumable session instead of a clean logout.
-        if self.ws is not None and self.ws.open:
-            await self.ws.close(code=1000)
-
-        await self.http.close()
-        if self._auto_update_checker:
-            await self._auto_update_checker.close()
-
-        self._ws_connected.clear()
-        self._ready.clear()
+        try:
+            if self.ws is not None and self.ws.open:
+                await self.ws.close(code=1000)
+        finally:
+            try:
+                await self.http.close()
+                if self._auto_update_checker:
+                    await self._auto_update_checker.close()
+            finally:
+                self._ws_connected.clear()
+                self._ready.clear()
 
     def clear(self) -> None:
         """Clears the internal state of the bot.
@@ -1013,6 +1018,7 @@ class Client:
         cache cleared.
         """
         self._closed = False
+        self._closing_task = None
         self._ready.clear()
         self._ws_connected.clear()
         self._connection.clear()
@@ -1130,8 +1136,14 @@ class Client:
             log.info('Received signal to terminate bot and event loop.')
         finally:
             future.remove_done_callback(stop_loop_on_completion)
-            log.info('Cleaning up tasks.')
-            _cleanup_loop(loop)
+            try:
+                # The gateway reader may finish before a handler's close handshake.
+                # Let that shutdown finish before cancelling the remaining tasks.
+                if self._closing_task is not None and not self._closing_task.done():
+                    loop.run_until_complete(self._closing_task)
+            finally:
+                log.info('Cleaning up tasks.')
+                _cleanup_loop(loop)
 
         if not future.cancelled():
             try:
@@ -2095,7 +2107,7 @@ class Client:
                             base_command.description = base_desc
                         if is_nsfw is not MISSING:
                             base_command.is_nsfw = is_nsfw
-                        if allow_dm is not MISSING:
+                        if allow_dm is not MISSING and allow_dm is not None:
                             base_command.allow_dm = allow_dm
                         if allowed_integration_types is not MISSING:
                             base_command.integration_types.update(allowed_integration_types)

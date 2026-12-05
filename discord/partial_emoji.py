@@ -93,7 +93,7 @@ class PartialEmoji(_EmojiTag):
 
     @classmethod
     def from_string(cls, string: str) -> PartialEmoji:
-        """Converts a (custom) emoji as they are in a message into a partial emoji object.
+        r"""Converts a (custom) emoji as they are in a message into a partial emoji object.
 
         .. note::
             To get them, type a custom emoji into the chat, put an ``\`` in front of it and send it.
@@ -108,7 +108,7 @@ class PartialEmoji(_EmojiTag):
             The emoji object if the string was valid.
         """
 
-        match = re.match('^<(a?):([\-\w]+):(\d+)>$', string)
+        match = re.match(r'^<(a?):([\-\w]+):(\d+)>$', string)
         if match:
             return cls(animated=bool(match.group(1)), name=match.group(2), id=int(match.group(3)))
         return cls(name=string)

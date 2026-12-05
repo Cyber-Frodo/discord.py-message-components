@@ -3304,7 +3304,7 @@ class Client:
     ):
         """|coro|
 
-        Update the :ddocs:`primary entry point command <interactions/application-commands#entry-point-commands>`_ of the application.
+        Update the :ddocs:`primary entry point command <interactions/application-commands#entry-point-commands>` of the application.
 
         If you don't want to handle the command, set ``handler`` to :attr:`EntryPointHandlerType.discord`
 

@@ -97,6 +97,7 @@ def handle_processed_docstring(
         options: Dict[str, Any],
         lines: List[str]
 ) -> List[str]:
+    """Ergänzt Operationsbeispiele und erhält verschachtelte reST-Blöcke."""
     if what != 'class':
         return lines
 
@@ -120,7 +121,8 @@ def handle_processed_docstring(
             [
                 f'    .. describe:: {method_operator_map[f_name]}',
                 '',
-                *[f'        {line.lstrip()}' for line in special_method.__doc__.lstrip().splitlines()]
+                *[f'        {line}' if line else '' for line in inspect.getdoc(special_method).splitlines()],
+                '',
             ]
         )
 

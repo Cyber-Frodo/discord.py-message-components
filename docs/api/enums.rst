@@ -345,8 +345,7 @@ of :class:`enum.Enum`.
    |                        |       | ``grey_url``,  |    :alt: URL Button Picture     |
    |                        |       | ``Link_Button``|                                 |
    +------------------------+-------+----------------+---------------------------------+
-   | .. attribute:: Premium |   6   |                | .. image:: /imgs/premium.png    |
-   |                        |       |                |    :alt: Premium Button Picture |
+   | .. attribute:: Premium |   6   |                | Kaufbutton für eine SKU         |
    +------------------------+-------+----------------+---------------------------------+
 
 
@@ -1846,7 +1845,7 @@ of :class:`enum.Enum`.
 
         Subscription status should not be used to grant perks.
         Use :class:`~discord.Entitlement`s as an indication of whether a user should have access to a specific SKU.
-        See discords guid on :docs:`Implementing App Subscriptions <monetization/implementing-app-subscriptions> for more information.
+        See :ddocs:`Implementing App Subscriptions <monetization/implementing-app-subscriptions>` for more information.
 
     .. attribute:: active
 

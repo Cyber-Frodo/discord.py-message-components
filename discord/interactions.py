@@ -1220,15 +1220,7 @@ class BaseInteraction:
 
     @property
     def channel(self) -> Union[DMChannel, TextChannel, ThreadChannel, ForumPost, VoiceChannel, PartialMessageable]:
-        """
-        Union[
-            :class:`~discord.TextChannel`,
-            :class:`~discord.ThreadChannel`,
-            :class:`~discord.DMChannel`,
-            :class:`~discord.VoiceChannel`,
-            :class:`~discord.ForumPost`,
-            :class:`~discord.PartialMessageable`
-        ]: The channel where the interaction was invoked in.
+        """Kanal der Interaktion; ohne vollständiges Kanalmodell ein :class:`~discord.PartialMessageable`.
         """
         # TODO: I think we can remove this now
         return getattr(

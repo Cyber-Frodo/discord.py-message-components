@@ -232,7 +232,7 @@ class Button(BaseComponent):
             disabled: bool = False
     ) -> None:
         """
-        Represents a :ddocs:`Discord-Button <interactions/message-components#button-object>`_ component.
+        Represents a :ddocs:`Discord-Button <components/reference#button>` component.
 
         Parameters
         ----------

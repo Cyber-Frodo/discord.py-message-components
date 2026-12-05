@@ -1065,7 +1065,7 @@ class OAuth2Client:
         :class:`.GuildApplicationCommandPermissions`
             The permission overwrites for the application-command in the guild.
         :class:`dict`
-            The raw data if ``raw`` is ``True
+            The raw data if ``raw`` is ``True``.
         """
         data = await self.http.get_application_command_permissions(
             access_token.access_token, guild_id=guild_id, command_id=command_id, application_id=application_id
@@ -1160,7 +1160,7 @@ class OAuth2Client:
         :class:`.GuildApplicationCommandPermissions`
             The permission overwrites for the application-command in the guild.
         :class:`dict`
-            The raw data if ``raw`` is ``True
+            The raw data if ``raw`` is ``True``.
         
         Examples
         --------

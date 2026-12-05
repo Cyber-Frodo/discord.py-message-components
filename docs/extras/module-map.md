@@ -2,7 +2,7 @@
 
 # Module map
 
-All **97 modules** under `discord/`, **67,030 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **97 modules** under `discord/`, **67,028 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -23,7 +23,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`auto_updater`](#discordauto_updater) | 230 | Opt-in update notice (`Client(auto_check_for_updates=True)`, default off): asks upstream's `api.discord4py.dev` for the latest release of the installed branch and prints a `pip install` hint. Knows nothing about this fork's branches -- leave it off. |
 | [`automod`](#discordautomod) | 820 | AutoMod rules, trigger metadata, actions and the action-execution event payload. `AutoModAction.to_dict()` is broken (see CLAUDE.md). |
 | [`backoff`](#discordbackoff) | 86 | Exponential backoff with jitter for gateway reconnect attempts. |
-| [`channel`](#discordchannel) | 4,193 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
+| [`channel`](#discordchannel) | 4,199 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
 | [`client`](#discordclient) | 3,409 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
 | [`colour`](#discordcolour) | 269 | `Colour` (alias `Color`) with RGB helpers and Discord's named palette. |
 | [`components`](#discordcomponents) | 2,711 | Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...). |
@@ -50,7 +50,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`guild`](#discordguild) | 4,063 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
 | [`http`](#discordhttp) | 2,093 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
 | [`integrations`](#discordintegrations) | 439 | Guild integrations (Twitch/YouTube/bot integrations) and their applications and accounts. |
-| [`interactions`](#discordinteractions) | 1,995 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
+| [`interactions`](#discordinteractions) | 1,987 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
 | [`invite`](#discordinvite) | 471 | `Invite` and the partial guild/channel objects an invite carries. |
 | [`iterators`](#discorditerators) | 1,245 | Async iterators that page through REST results: message history, reactions, audit log, guilds, members, bans, threads, event users, entitlements. |
 | [`member`](#discordmember) | 1,237 | `Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`. |
@@ -291,7 +291,7 @@ Exponential backoff with jitter for gateway reconnect attempts.
 
 ### `discord.channel`
 
-`discord/channel.py` · 4,193 lines
+`discord/channel.py` · 4,199 lines
 
 All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`.
 
@@ -883,7 +883,7 @@ Guild integrations (Twitch/YouTube/bot integrations) and their applications and 
 
 ### `discord.interactions`
 
-`discord/interactions.py` · 1,995 lines
+`discord/interactions.py` · 1,987 lines
 
 Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...).
 

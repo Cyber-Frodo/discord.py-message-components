@@ -18,7 +18,7 @@ Bot
 .. autoclass:: discord.ext.commands.Bot
     :members:
     :inherited-members:
-    :exclude-members: after_invoke, before_invoke, check, check_once, command, event, group, listen, once
+    :exclude-members: after_invoke, before_invoke, check, check_once, command, event, group, listen, once, fetch_guilds, slash_command, message_command, user_command, on_click, on_select, on_submit
 
     .. automethod:: Bot.after_invoke()
         :decorator:

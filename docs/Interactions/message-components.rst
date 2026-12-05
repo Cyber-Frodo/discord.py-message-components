@@ -172,17 +172,21 @@ FileV2
     .. note::
         ``file`` is a positional argument, other parameters are optional.
 
-Seperator
+Separator
 ~~~~~~~~~
 
-.. attributetable:: Seperator
+.. attributetable:: Separator
 
-.. autoclass:: Seperator
+.. autoclass:: Separator
     :members:
     :show-inheritance:
 
     .. note::
         ``divider`` and ``spacing`` are positional arguments, ``id`` is optional.
+
+.. class:: Seperator
+
+    Kompatibilitätsalias für :class:`Separator`.
 
 ContainerV2
 ~~~~~~~~~~~

@@ -33,11 +33,11 @@ Installation
     # Linux / Raspberry Pi
     python3 -m pip install -U "git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 
-With voice support (branch ``dave-support``):
+Mit den optionalen Abhängigkeiten für Voice/DAVE:
 
 .. code:: sh
 
-    py -m pip install -U "discord.py-message-components[voice] @ git+https://github.com/Cyber-Frodo/discord.py-message-components.git@dave-support"
+    py -m pip install -U "discord.py-message-components[voice] @ git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 
 The ``voice`` extra pulls ``PyNaCl>=1.5.0,<1.6`` and ``davey>=0.1.6``. Both
 bounds are mandatory — see :doc:`extras/voice-dave`.
@@ -60,13 +60,13 @@ Four areas on top of upstream, all documented under :doc:`Fork extras <extras/RE
      - Contents
    * - :doc:`Components V2 <extras/components-v2>`
      - ``ContainerV2``, ``Section``, ``TextDisplay``, ``Thumbnail``,
-       ``MediaGallery``, ``FileV2``, ``Seperator``, ``Modal`` and more
+       ``MediaGallery``, ``FileV2``, ``Separator``, ``Modal`` and more
    * - :doc:`Soundboard <extras/soundboard>`
      - ``SoundboardSound``, six ``Guild`` methods, automatic trimming to
        5 s / 512 KB
    * - :doc:`Voice with DAVE <extras/voice-dave>`
      - ``aead_xchacha20_poly1305_rtpsize``, MLS via ``davey``, voice gateway
-       v8 — receiving works again
+       v8; Verschlüsselung offline geprüft, Live-Empfang noch nicht belegt
    * - :doc:`Flags and enums <extras/flags-and-enums>`
      - ``is_component_v2``, ``has_snapshot``, new message types, application
        emojis
@@ -77,8 +77,9 @@ Features
 Inherited from upstream:
 
 - Modern Pythonic API using ``async``\/``await`` syntax
-- Sane rate limit handling that prevents 429s
-- Implements the entire Discord API
+- REST-Anfragen berücksichtigen Discord-Rate-Limits
+- REST- und Gateway-Abdeckung: :doc:`extras/events-and-routes`;
+  bekannte Lücken: :doc:`extras/discord-api-changes`
 - Command extension to aid with bot creation
 - Buttons addressed via ``custom_id`` instead of ``View`` — they keep working
   after a restart, because no state lives in process memory
@@ -86,9 +87,15 @@ Inherited from upstream:
 Getting started
 ---------------
 
-- **First steps:** :doc:`intro` | :doc:`quickstart` | :doc:`logging`
-- **Working with Discord:** :doc:`discord` | :doc:`intents`
-- **Fork-specific:** :doc:`extras/README`
+.. toctree::
+   :maxdepth: 1
+
+   intro
+   quickstart
+   logging
+   discord
+   intents
+   faq
 
 Getting help
 ------------

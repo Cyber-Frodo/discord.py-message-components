@@ -4033,11 +4033,17 @@ class PartialMessageable(abc.Messageable, Hashable):
         However, sometimes there might be partial (raw) data available you can access through :attr:`.partial_data`.
 
     .. container:: operations
+
         .. describe:: x == y
+
             Checks if two partial messageables are equal.
+
         .. describe:: x != y
+
             Checks if two partial messageables are not equal.
+
         .. describe:: hash(x)
+
             Returns the partial messageable's hash.
 
     Attributes

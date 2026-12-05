@@ -36,7 +36,7 @@ With voice support (see ``docs/extras/voice-dave.md``):
 
 .. code:: sh
 
-    py -m pip install -U "discord.py-message-components[voice] @ git+https://github.com/Cyber-Frodo/discord.py-message-components.git@dave-support"
+    py -m pip install -U "discord.py-message-components[voice] @ git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 
 The ``voice`` extra pulls ``PyNaCl>=1.5.0,<1.6`` and ``davey>=0.1.6``. Both
 bounds are mandatory: Discord has required DAVE encryption since
@@ -55,25 +55,27 @@ onward.
 What this fork adds
 -------------------
 
-As of 2026-08-22: **39 own commits, 1,660 lines across 23 files**, forked
-from ``upstream/developer`` (``847d53f``, 2025-04-23).
+Basis: ``upstream/developer`` (``847d53f``, 2025-04-23).
+Die aktuelle Inventur steht in der
+`generierten Modulkarte <docs/extras/module-map.md>`_.
 
-+----------------------+----------------------------------------------------------+------------------------+
-| Area                 | Contents                                                 | Docs                   |
-+======================+==========================================================+========================+
-| **Components V2**    | 10 classes: ``ContainerV2``, ``Section``,                | ``docs/extras/``       |
-|                      | ``TextDisplay``, ``Thumbnail``, ``MediaGallery``,        | ``components-v2.md``   |
-|                      | ``FileV2``, ``Seperator``, ``Modal`` and more            |                        |
-+----------------------+----------------------------------------------------------+------------------------+
-| **Soundboard**       | ``SoundboardSound``, six ``Guild`` methods,              | ``docs/extras/``       |
-|                      | automatic trimming to 5 s / 512 KB                       | ``soundboard.md``      |
-+----------------------+----------------------------------------------------------+------------------------+
-| **Voice with DAVE**  | ``aead_xchacha20_poly1305_rtpsize``, MLS via ``davey``,  | ``docs/extras/``       |
-|                      | voice gateway v8 — receiving works again                 | ``voice-dave.md``      |
-+----------------------+----------------------------------------------------------+------------------------+
-| **Flags and enums**  | ``is_component_v2``, ``has_snapshot``, new message       | ``docs/extras/``       |
-|                      | types, application emojis                                | ``flags-and-enums.md`` |
-+----------------------+----------------------------------------------------------+------------------------+
+.. list-table::
+   :header-rows: 1
+
+   * - Bereich
+     - Funktionsumfang
+   * - `Components V2 <docs/extras/components-v2.md>`_
+     - ``ContainerV2``, ``Section``, ``TextDisplay``, ``Thumbnail``,
+       ``MediaGallery``, ``FileV2``, ``Separator`` und ``Modal``.
+   * - `Soundboard <docs/extras/soundboard.md>`_
+     - ``SoundboardSound`` und sechs ``Guild``-Methoden, automatisches
+       Kürzen auf 5 s / 512 KB.
+   * - `Voice mit DAVE <docs/extras/voice-dave.md>`_
+     - ``aead_xchacha20_poly1305_rtpsize``, MLS über ``davey`` und
+       Voice-Gateway v8. Live-Empfang noch nicht belegt.
+   * - `Flags und Enums <docs/extras/flags-and-enums.md>`_
+     - ``is_component_v2``, ``has_snapshot``, Nachrichtentypen
+       und Anwendungs-Emojis.
 
 Full details: `docs/extras/README.md <docs/extras/README.md>`_
 
@@ -82,23 +84,17 @@ Two pitfalls up front
 
 .. warning::
 
-    **1. ``Seperator`` is misspelled** — one ``a`` is missing.
-    ``discord.Separator`` does not exist and raises ``AttributeError``. The
-    typo stays on purpose: fixing it would break every existing call.
+    **1. ``Separator`` ist der Klassenname.** ``Seperator`` bleibt
+    als Alias für bestehenden Bot-Code erhalten.
 
-    **2. ``import discord`` requires pydub.** ``soundboard.py`` imports it at
-    module level and ``guild.py`` imports ``soundboard``, so importing the
-    whole library depends on it even when no sound is involved. ``pydub`` in
-    turn shells out to **ffmpeg**.
+    **2. Soundboard-Uploads brauchen ``pydub`` und ffmpeg.** Der normale
+    Bibliotheksimport und reine Soundboard-Abfragen benötigen sie nicht.
 
 Branches
 --------
 
-+------------------------------+------------------------------------------------------+
-| ``developer-new-features``   | main branch of this fork — Components V2, Soundboard |
-+------------------------------+------------------------------------------------------+
-| ``dave-support``             | additionally voice support with DAVE                 |
-+------------------------------+------------------------------------------------------+
+- ``developer-new-features``: aktueller Zweig inklusive Voice/DAVE.
+- ``dave-support``: historischer Voice-Entwicklungszweig; nicht installieren.
 
 Examples
 --------

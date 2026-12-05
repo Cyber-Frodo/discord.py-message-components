@@ -84,6 +84,7 @@ if TYPE_CHECKING:
     from .scheduled_event import GuildScheduledEvent
     from .member import Member
     from .message import Message, MessageReference
+    from .poll import Poll
     from .channel import CategoryChannel
     from .guild import Guild
     from .user import ClientUser
@@ -1166,15 +1167,15 @@ class Messageable:
             mention_author: Optional[bool] = None,
             suppress_embeds: bool = False,
             suppress_notifications: bool = False,
-            voice_message: bool = False
+            voice_message: bool = False,
+            poll: Optional[Poll] = None
     ) -> Message:  # sourcery skip: raise-from-previous-error
         """|coro|
 
         Sends a message to the destination with the content given.
 
         The content must be a type that can convert to a string through ``str(content)``.
-        If the content is set to ``None`` (the default), then the ``embed`` parameter must
-        be provided.
+        Ohne Text kann die Nachricht beispielsweise nur eine Umfrage enthalten.
 
         To upload a single file, the ``file`` parameter should be used with a
         single :class:`~discord.File` object. To upload multiple files, the ``files``
@@ -1245,6 +1246,8 @@ class Messageable:
         voice_message: :class:`bool`
             Whether to classify the attached file as a voice message, default to :obj:`False`
             Voice messages require a single :class:`~discord.File` attachment with `waveform` and `duration` set.
+        poll: Optional[:class:`~discord.Poll`]
+            Umfrageentwurf. Kann ohne Nachrichtentext gesendet werden, aber nicht mit Components V2.
             
         Raises
         --------
@@ -1252,6 +1255,8 @@ class Messageable:
             Sending the message failed.
         ~discord.Forbidden
             You do not have the proper permissions to send the message.
+        ValueError
+            Ungültiger Umfrageentwurf oder Umfrage in Kombination mit Components V2.
         ~discord.InvalidArgument
             The ``files`` list is not of the appropriate size,
             you specified both ``file`` and ``files``,
@@ -1312,7 +1317,8 @@ class Messageable:
             previous_allowed_mentions=previous_allowed_mentions,
             message_reference=reference,
             stickers=sticker_ids,
-            mention_author=mention_author
+            mention_author=mention_author,
+            poll=poll
         ) as params:
             data = await state.http.send_message(channel.id, params=params)
         ret = state.create_message(channel=channel, data=data)

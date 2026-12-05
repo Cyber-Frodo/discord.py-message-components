@@ -1042,6 +1042,21 @@ class Intents(BaseFlags):
         return 1 << 13
 
     @alias_flag_value
+    def polls(self):
+        """:class:`bool`: Aktiviert Abstimmungsereignisse in Servern und DMs."""
+        return (1 << 24) | (1 << 25)
+
+    @flag_value
+    def guild_polls(self):
+        """:class:`bool`: Aktiviert Abstimmungsereignisse in Servern."""
+        return 1 << 24
+
+    @flag_value
+    def dm_polls(self):
+        """:class:`bool`: Aktiviert Abstimmungsereignisse in DMs."""
+        return 1 << 25
+
+    @alias_flag_value
     def typing(self):
         """:class:`bool`: Whether guild and direct message typing related events are enabled.
 

@@ -60,7 +60,7 @@ plus the upload limit. Priority 2 is open.
 | 2026-05-07 | `flags_new` on applications (bits above 30) | **No** |
 | 2026-03-03 | 15 user/message context commands per type (was 5) | n/a (limit is Discord-side) |
 | 2026-09-03 | upload limit 20 MiB (was 10) | **Fixed 2026-12-05** — `Guild.filesize_limit` reported **8 MiB** for boost tier 0 and 1; now 20 MiB |
-| earlier, before the fork point | **Polls**, message forwarding as an object (`message_snapshots`) | **No** — only the flag `has_snapshot` |
+| earlier, before the fork point | **Polls** and **message forwarding** | **05.12.2026:** Kanal-Umfragen und Snapshots live geprüft; Stimmenereignisse offline — [Umfragen und Weiterleitungen](polls-and-forwards.md) |
 
 Component type ids were taken from the official component reference
 (18 Label, 19 File Upload, 21 Radio Group, 22 Checkbox Group, 23 Checkbox).

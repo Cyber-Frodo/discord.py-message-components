@@ -631,6 +631,14 @@ class ConnectionState:
         else:
             self.dispatch('raw_message_edit', raw)
 
+    def parse_message_poll_vote_add(self, data) -> None:
+        """Reicht eine hinzugefügte Stimme ohne Abhängigkeit vom Cache weiter."""
+        self.dispatch('raw_poll_vote_add', RawPollVoteActionEvent(data))
+
+    def parse_message_poll_vote_remove(self, data) -> None:
+        """Reicht eine entfernte Stimme ohne Abhängigkeit vom Cache weiter."""
+        self.dispatch('raw_poll_vote_remove', RawPollVoteActionEvent(data))
+
     def parse_interaction_create(self, data):
         self.dispatch('interaction_create', data)
         interaction = BaseInteraction.from_type(state=self, data=data)

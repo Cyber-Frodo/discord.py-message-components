@@ -3,7 +3,7 @@
 Eigener Fork von `mccoderpy/discord.py-message-components`, auf dem **ELYX** und
 der **CoC-Bot** laufen. Diese Datei ist der Einstieg für eine neue Sitzung.
 
-**Stand:** 05.12.2026 · 95 Module unter `discord/` · Zahlen und Struktur stehen
+**Stand:** 05.12.2026 · Zahlen und Struktur unter `discord/` stehen
 **generiert** in `docs/extras/module-map.md` — hier keine Zeilenzahlen pflegen,
 sie veralten mit jedem Commit.
 
@@ -15,6 +15,7 @@ sie veralten mit jedem Commit.
 | Was steckt in Modul X, wer importiert es? | `docs/extras/module-map.md` (generiert) |
 | Welches Gateway-Event wird verarbeitet, welche Route gibt es? | `docs/extras/events-and-routes.md` (generiert) |
 | Was hat Discord seit 2025 geändert, was fehlt noch? | `docs/extras/discord-api-changes.md` |
+| Umfragen, Stimmenereignisse und Weiterleitungen | `docs/extras/polls-and-forwards.md` |
 | Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
 Die Fork-Doku ist **englisch** (öffentliches Repo, englische Bibliothek); diese
@@ -95,7 +96,8 @@ Serialisieren; jedes `guild.create_automod_rule()` stirbt. ELYX umgeht das über
 
 ### `Seperator` mit e
 
-Tippfehler aus dem Fork, bleibt absichtlich — `discord.Separator` gibt es nicht.
+Seit 05.12.2026 heißt die Klasse `discord.Separator`. `discord.Seperator` bleibt
+als Alias erhalten, weil der CoC-Bot den bisherigen Namen benutzt.
 
 ### Voice
 

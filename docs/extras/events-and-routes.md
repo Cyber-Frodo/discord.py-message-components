@@ -6,7 +6,7 @@ How an event travels is described in [architecture.md](architecture.md#from-the-
 
 ## Gateway events handled
 
-**73** gateway events have a parser.
+**75** gateway events have a parser.
 
 A gateway event without a parser here is **dropped**: `received_message()` only logs `Unknown event X!` at INFO level. That is how a missing API feature looks from the outside.
 
@@ -56,6 +56,8 @@ A gateway event without a parser here is **dropped**: `received_message()` only 
 | `MESSAGE_CREATE` | `parse_message_create` | `on_message` |
 | `MESSAGE_DELETE` | `parse_message_delete` | `on_raw_message_delete`, `on_message_delete` |
 | `MESSAGE_DELETE_BULK` | `parse_message_delete_bulk` | `on_raw_bulk_message_delete`, `on_bulk_message_delete` |
+| `MESSAGE_POLL_VOTE_ADD` | `parse_message_poll_vote_add` | `on_raw_poll_vote_add` |
+| `MESSAGE_POLL_VOTE_REMOVE` | `parse_message_poll_vote_remove` | `on_raw_poll_vote_remove` |
 | `MESSAGE_REACTION_ADD` | `parse_message_reaction_add` | `on_raw_reaction_add`, `on_reaction_add` |
 | `MESSAGE_REACTION_REMOVE` | `parse_message_reaction_remove` | `on_raw_reaction_remove`, `on_reaction_remove` |
 | `MESSAGE_REACTION_REMOVE_ALL` | `parse_message_reaction_remove_all` | `on_raw_reaction_clear`, `on_reaction_clear` |
@@ -88,7 +90,7 @@ A gateway event without a parser here is **dropped**: `received_message()` only 
 
 ## All dispatched events
 
-**108** distinct `on_*` events.
+**110** distinct `on_*` events.
 
 Every `on_*` event the library can fire, and where it is dispatched. Events dispatched from a variable name (e.g. in `shard.py`) are not listed.
 
@@ -155,6 +157,8 @@ Every `on_*` event the library can fire, and where it is dispatched. Events disp
 | `on_raw_button_click` | `state` |
 | `on_raw_message_delete` | `state` |
 | `on_raw_message_edit` | `state` |
+| `on_raw_poll_vote_add` | `state` |
+| `on_raw_poll_vote_remove` | `state` |
 | `on_raw_reaction_add` | `state` |
 | `on_raw_reaction_clear` | `state` |
 | `on_raw_reaction_clear_emoji` | `state` |
@@ -205,7 +209,7 @@ Every `on_*` event the library can fire, and where it is dispatched. Events disp
 
 ## REST routes
 
-**170** routes.
+**172** routes.
 
 Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com/api/v10`, changed by `Client(gateway_version=...)`).
 
@@ -239,6 +243,8 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | PUT | `/channels/{channel_id}/messages/pins/{message_id}` | `pin_message()` |
 | DELETE | `/channels/{channel_id}/messages/pins/{message_id}` | `unpin_message()` |
 | GET | `/channels/{channel_id}/messages/pins` | `pins_from()` |
+| GET | `/channels/{channel_id}/polls/{message_id}/answers/{answer_id}` | `get_poll_answer_voters()` |
+| POST | `/channels/{channel_id}/polls/{message_id}/expire` | `expire_poll()` |
 | POST | `/channels/{channel_id}/messages/{message_id}/threads` | `create_thread()` |
 | POST | `/channels/{channel_id}/threads` | `create_thread()` |
 | POST | `/channels/{channel_id}/threads` | `create_forum_post()` |

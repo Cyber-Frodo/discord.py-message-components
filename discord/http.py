@@ -60,6 +60,7 @@ if TYPE_CHECKING:
     from .enums import InteractionCallbackType   # was: `from enums` -- missing dot
     from .embeds import Embed
     from .message import Attachment, MessageReference
+    from .poll import Poll
     from .types import (
         guild,
         monetization,
@@ -129,7 +130,8 @@ def handle_message_parameters(
         previous_allowed_mentions: Optional[AllowedMentions] = None,
         mention_author: Optional[bool] = None,
         thread_name: str = MISSING,
-        channel_payload: Dict[str, Any] = MISSING
+        channel_payload: Dict[str, Any] = MISSING,
+        poll: Optional[Poll] = None
 ) -> MultipartParameters:
     """
     Helper function to handle message parameters.
@@ -215,6 +217,11 @@ def handle_message_parameters(
 
     if flags is not MISSING:
         payload['flags'] = flags.value
+
+    if poll is not None:
+        if flags is not MISSING and flags.is_component_v2:
+            raise ValueError('Umfragen sind nicht mit Components V2 kombinierbar.')
+        payload['poll'] = poll._to_dict()
 
     if thread_name is not MISSING:
         payload['thread_name'] = thread_name
@@ -926,6 +933,20 @@ class HTTPClient:
             Route('GET', '/channels/{channel_id}/messages/pins', channel_id=channel_id),
             params=params
         )
+
+    def get_poll_answer_voters(self, channel_id, message_id, answer_id, *, limit=25, after=None):
+        """Liest eine Wählerseite; Discord-Fehler werden vom Request weitergegeben."""
+        params = {'limit': limit}
+        if after is not None:
+            params['after'] = after
+        return self.request(Route('GET', '/channels/{channel_id}/polls/{message_id}/answers/{answer_id}',
+                                  channel_id=channel_id, message_id=message_id, answer_id=answer_id),
+                            params=params)
+
+    def expire_poll(self, channel_id, message_id):
+        """Beendet eine Umfrage und liefert den Nachrichten-Payload; bei Ablehnung HTTPException."""
+        return self.request(Route('POST', '/channels/{channel_id}/polls/{message_id}/expire',
+                                  channel_id=channel_id, message_id=message_id))
 
     # Thread management
     def create_thread(
@@ -2042,4 +2063,3 @@ class HTTPClient:
 
     def get_all_nitro_stickers(self):
         return self.request(Route('GET', '/sticker-packs'))
-    

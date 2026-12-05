@@ -50,9 +50,10 @@ from . import utils
 from .reaction import Reaction
 from .emoji import Emoji
 from .partial_emoji import PartialEmoji
-from .enums import try_enum, MessageType, ChannelType, AutoArchiveDuration, InteractionType
+from .enums import try_enum, MessageType, MessageReferenceType, ChannelType, AutoArchiveDuration, InteractionType
 from .errors import InvalidArgument, HTTPException
 from .components import ActionRow, Button, SelectMenu, BaseComponentV2, Section, TextDisplay, Thumbnail, MediaGallery, FileV2, Separator, ContainerV2
+from .components import _component_factory
 from .embeds import Embed
 from .member import Member
 from .flags import MessageFlags
@@ -62,6 +63,7 @@ from .guild import Guild
 from .mixins import Hashable
 from .sticker import Sticker
 from .http import handle_message_parameters
+from .poll import Poll
 from .channel import (
     PartialMessageable,
     ThreadChannel,
@@ -81,6 +83,7 @@ if TYPE_CHECKING:
         Message as MessagePayload,
         RoleSubscriptionData,
         MessageReference as MessageReferenceData,
+        MessageSnapshot as MessageSnapshotData,
         MessageInteraction as MessageInteractionData
     )
     from .user import User
@@ -115,6 +118,7 @@ __all__ = (
     'Message',
     'PartialMessage',
     'MessageReference',
+    'MessageSnapshot',
     'DeletedReferencedMessage',
     'RoleSubscriptionInfo',
 )
@@ -482,6 +486,32 @@ class DeletedReferencedMessage:
         return self._parent.guild_id
 
 
+class MessageSnapshot:
+    """Die von Discord gespeicherte Momentaufnahme; sie enthält keinen Autor.
+
+    `data` ist der Snapshot-Wrapper aus dem Nachrichten-Payload, `state` löst
+    die zugehörigen Modelle auf. Ein fehlender `message`-Schlüssel ist ungültig.
+    """
+
+    __slots__ = ('type', 'content', 'embeds', 'attachments', 'created_at', 'edited_at',
+                 'flags', 'mentions', 'role_ids', 'stickers', 'components')
+
+    def __init__(self, *, state: ConnectionState, data: MessageSnapshotData):
+        message = data['message']
+        self.type = try_enum(MessageType, message['type'])
+        self.content = message.get('content', '')
+        self.embeds = tuple(Embed.from_dict(embed) for embed in message.get('embeds', ()))
+        self.attachments = tuple(Attachment(data=attachment, state=state) for attachment in message.get('attachments', ()))
+        self.created_at = utils.parse_time(message['timestamp'])
+        self.edited_at = utils.parse_time(message.get('edited_timestamp'))
+        self.flags = MessageFlags._from_value(message.get('flags', 0))
+        self.mentions = tuple(state.store_user(user) for user in message.get('mentions', ()))
+        self.role_ids = tuple(int(role_id) for role_id in message.get('mention_roles', ()))
+        self.stickers = tuple(Sticker(data=sticker, state=state) for sticker in message.get('sticker_items', ()))
+        self.components = tuple(component for item in message.get('components', ())
+                                if (component := _component_factory(item)) is not None)
+
+
 class MessageReference:
 
     """Represents a reference to a :class:`~discord.Message`.
@@ -493,6 +523,8 @@ class MessageReference:
 
     Attributes
     -----------
+    type: :class:`MessageReferenceType`
+        ``default`` für herkömmliche Referenzen, ``forward`` für Weiterleitungen.
     message_id: Optional[:class:`int`]
         The id of the message referenced.
     channel_id: :class:`int`
@@ -517,29 +549,33 @@ class MessageReference:
         .. versionadded:: 1.6
     """
 
-    __slots__ = ('message_id', 'channel_id', 'guild_id', 'fail_if_not_exists', 'resolved', '_state')
+    __slots__ = ('message_id', 'channel_id', 'guild_id', 'fail_if_not_exists', 'resolved', '_state', 'type')
 
-    def __init__(self, *, message_id: int, channel_id: int, guild_id: Optional[int] = None, fail_if_not_exists: bool = True) -> None:
+    def __init__(self, *, message_id: int, channel_id: int, guild_id: Optional[int] = None,
+                 fail_if_not_exists: bool = True, type: MessageReferenceType = MessageReferenceType.default) -> None:
         self._state: Optional[ConnectionState] = None
         self.resolved: Optional[Union[Message, DeletedReferencedMessage]] = None
         self.message_id = message_id
         self.channel_id = channel_id
         self.guild_id = guild_id
         self.fail_if_not_exists = fail_if_not_exists
+        self.type = type
 
     @classmethod
     def with_state(cls, state: ConnectionState, data: MessageReferenceData) -> MessageReference:
         self = cls.__new__(cls)
         self.message_id = utils._get_as_snowflake(data, 'message_id')
-        self.channel_id = int(data.pop('channel_id'))
+        self.channel_id = int(data['channel_id'])
         self.guild_id = utils._get_as_snowflake(data, 'guild_id')
         self.fail_if_not_exists = data.get('fail_if_not_exists', True)
+        self.type = try_enum(MessageReferenceType, data.get('type', 0))
         self._state = state
         self.resolved = None
         return self
 
     @classmethod
-    def from_message(cls, message: Message, *, fail_if_not_exists: bool = True) -> MessageReference:
+    def from_message(cls, message: Message, *, fail_if_not_exists: bool = True,
+                     type: MessageReferenceType = MessageReferenceType.default) -> MessageReference:
         """Creates a :class:`MessageReference` from an existing :class:`~discord.Message`.
 
         .. versionadded:: 1.6
@@ -548,6 +584,8 @@ class MessageReference:
         ----------
         message: :class:`~discord.Message`
             The message to be converted into a reference.
+        type: :class:`MessageReferenceType`
+            Art der Referenz; für eine Weiterleitung ``MessageReferenceType.forward``.
         fail_if_not_exists: :class:`bool`
             Whether replying to the referenced message should raise :class:`HTTPException`
             if the message no longer exists or Discord could not fetch the message.
@@ -559,7 +597,8 @@ class MessageReference:
         :class:`MessageReference`
             A reference to the message.
         """
-        self = cls(message_id=message.id, channel_id=message.channel.id, guild_id=getattr(message.guild, 'id', None), fail_if_not_exists=fail_if_not_exists)
+        self = cls(message_id=message.id, channel_id=message.channel.id, guild_id=getattr(message.guild, 'id', None),
+                   fail_if_not_exists=fail_if_not_exists, type=type)
         self._state = message._state
         return self
 
@@ -585,7 +624,9 @@ class MessageReference:
         result['channel_id'] = self.channel_id
         if self.guild_id is not None:
             result['guild_id'] = self.guild_id
-        if self.fail_if_not_exists is not None:
+        if self.type != MessageReferenceType.default:
+            result['type'] = self.type.value
+        if self.type != MessageReferenceType.forward and self.fail_if_not_exists is not None:
             result['fail_if_not_exists'] = self.fail_if_not_exists
         return result
 
@@ -731,6 +772,10 @@ class Message(Hashable, Generic[_MCH]):
     position: Optional[:class:`int`]
         A generally increasing integer with potentially gaps or duplicates that represents
         the approximate position of the message in a thread.
+    poll: Optional[:class:`Poll`]
+        Die Umfrage, sofern Discord sie im Nachrichten-Payload mitsendet.
+    message_snapshots: Tuple[:class:`MessageSnapshot`, ...]
+        Die von Discord gelieferten Momentaufnahmen einer Weiterleitung; sonst ein leeres Tupel.
 
         .. versionadded:: 2.0
     guild: Optional[:class:`Guild`]
@@ -744,7 +789,7 @@ class Message(Hashable, Generic[_MCH]):
                  'role_mentions', '_cs_raw_role_mentions', 'type', 'flags',
                  '_cs_system_content', '_state', 'reactions', 'reference',
                  'application', 'activity', 'stickers', '_thread', 'interaction', 'guild',
-                 'role_subscription', 'position',)
+                  'role_subscription', 'position', 'poll', 'message_snapshots',)
 
     if TYPE_CHECKING:
         _state: ConnectionState
@@ -774,6 +819,10 @@ class Message(Hashable, Generic[_MCH]):
         self.content: Optional[str] = data['content']
         self.nonce: Optional[str] = data.get('nonce')
         self.position: Optional[int] = data.get('position')
+        self.poll: Optional[Poll] = None
+        if 'poll' in data:
+            self._handle_poll(data['poll'])
+        self._handle_message_snapshots(data.get('message_snapshots', ()))
         self.stickers: List[Union[Sticker, GuildSticker]] = [
             Sticker(data=data, state=state) for data in data.get('sticker_items', [])
         ]
@@ -936,6 +985,14 @@ class Message(Hashable, Generic[_MCH]):
 
     def _handle_pinned(self, value):
         self.pinned = value
+
+    def _handle_poll(self, value) -> None:
+        """Übernimmt einen Umfrage-Payload; ausgelassene Ergebnisse bleiben erhalten."""
+        self.poll = Poll._from_data(self, value, previous=self.poll)
+
+    def _handle_message_snapshots(self, value) -> None:
+        """Liest die Snapshot-Modelle; Nachrichten ohne Weiterleitung haben ein leeres Tupel."""
+        self.message_snapshots = tuple(MessageSnapshot(state=self._state, data=snapshot) for snapshot in value)
 
     def _handle_flags(self, value):
         self.flags: MessageFlags = MessageFlags._from_value(value)
@@ -1886,13 +1943,16 @@ class Message(Hashable, Generic[_MCH]):
         self.guild._add_channel(thread)
         return thread
 
-    def to_reference(self, *, fail_if_not_exists: bool = True):
+    def to_reference(self, *, fail_if_not_exists: bool = True,
+                     type: MessageReferenceType = MessageReferenceType.default) -> MessageReference:
         """Creates a :class:`~discord.MessageReference` from the current message.
 
         .. versionadded:: 1.6
 
         Parameters
         ----------
+        type: :class:`MessageReferenceType`
+            Art der Referenz; für eine Weiterleitung ``MessageReferenceType.forward``.
         fail_if_not_exists: :class:`bool`
             Whether replying using the message reference should raise :class:`HTTPException`
             if the message no longer exists or Discord could not fetch the message.
@@ -1905,7 +1965,7 @@ class Message(Hashable, Generic[_MCH]):
             The reference to this message.
         """
 
-        return MessageReference.from_message(self, fail_if_not_exists=fail_if_not_exists)
+        return MessageReference.from_message(self, fail_if_not_exists=fail_if_not_exists, type=type)
 
     def to_message_reference_dict(self) -> MessageReferenceData:
         data = {
@@ -2020,7 +2080,8 @@ class PartialMessage(Hashable, Generic[_MCH]):
                 slowmode_delay: Optional[int] = None,
                 reason: Optional[str] = None
         ) -> ThreadChannel: ...
-        def to_reference(self, *, fail_if_not_exists: bool = True) -> MessageReference: ...
+        def to_reference(self, *, fail_if_not_exists: bool = True,
+                         type: MessageReferenceType = MessageReferenceType.default) -> MessageReference: ...
         def to_message_reference_dict(self) -> MessageReference: ...
 
     def __init__(self, *, channel: _MCH, id: int) -> None:

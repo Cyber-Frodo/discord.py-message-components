@@ -37,12 +37,26 @@ from .enums import ReactionType, try_enum
 
 if TYPE_CHECKING:
     from .state import ConnectionState
+    from .types.message import PollVoteActionPayload
 
 
 class _RawReprMixin:
     def __repr__(self):
         value = ' '.join('%s=%r' % (attr, getattr(self, attr)) for attr in self.__slots__)
         return '<%s %s>' % (self.__class__.__name__, value)
+
+
+class RawPollVoteActionEvent(_RawReprMixin):
+    """IDs einer hinzugefügten oder entfernten Umfragestimme; in DMs fehlt die Guild-ID."""
+
+    __slots__ = ('user_id', 'channel_id', 'message_id', 'guild_id', 'answer_id')
+
+    def __init__(self, data: PollVoteActionPayload):
+        self.user_id = int(data['user_id'])
+        self.channel_id = int(data['channel_id'])
+        self.message_id = int(data['message_id'])
+        self.guild_id = _get_as_snowflake(data, 'guild_id')
+        self.answer_id = data['answer_id']
 
 
 class RawMessageDeleteEvent(_RawReprMixin):

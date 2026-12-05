@@ -355,6 +355,7 @@ class ChannelMention(TypedDict):
 
 
 class MessageReference(TypedDict):
+    type: NotRequired[int]
     message_id: NotRequired[SnowflakeID]
     channel_id: NotRequired[SnowflakeID]
     guild_id: NotRequired[SnowflakeID]
@@ -387,6 +388,62 @@ class RoleSubscriptionData(TypedDict):
     is_renewal: bool
 
 
+class PollMediaPayload(TypedDict, total=False):
+    text: str
+    emoji: PartialEmoji
+
+
+class PollAnswerPayload(TypedDict):
+    answer_id: int
+    poll_media: PollMediaPayload
+
+
+class PollAnswerCountPayload(TypedDict):
+    id: int
+    count: int
+    me_voted: bool
+
+
+class PollResultsPayload(TypedDict):
+    is_finalized: bool
+    answer_counts: List[PollAnswerCountPayload]
+
+
+class PollPayload(TypedDict):
+    question: PollMediaPayload
+    answers: List[PollAnswerPayload]
+    expiry: Optional[str]
+    allow_multiselect: bool
+    layout_type: int
+    results: NotRequired[PollResultsPayload]
+
+
+class PollVoteActionPayload(TypedDict):
+    user_id: SnowflakeID
+    channel_id: SnowflakeID
+    message_id: SnowflakeID
+    guild_id: NotRequired[SnowflakeID]
+    answer_id: int
+
+
+class MessageSnapshotMessage(TypedDict):
+    type: MessageType
+    timestamp: str
+    content: NotRequired[str]
+    edited_timestamp: NotRequired[Optional[str]]
+    flags: NotRequired[int]
+    embeds: NotRequired[List[Embed]]
+    attachments: NotRequired[List[Attachment]]
+    mentions: NotRequired[List[User]]
+    mention_roles: NotRequired[List[SnowflakeID]]
+    sticker_items: NotRequired[List[StickerItem]]
+    components: NotRequired[List[MessageComponent]]
+
+
+class MessageSnapshot(TypedDict):
+    message: MessageSnapshotMessage
+
+
 class Message(PartialMessage):
     author: Union[User, WebhookUser]
     content: str
@@ -408,6 +465,7 @@ class Message(PartialMessage):
     application: NotRequired[PartialAppInfo]
     application_id: NotRequired[SnowflakeID]
     message_reference: NotRequired[MessageReference]
+    message_snapshots: NotRequired[List[MessageSnapshot]]
     flags: NotRequired[int]
     referenced_message: NotRequired[Optional[Message]]
     interaction: NotRequired[MessageInteraction]
@@ -416,6 +474,7 @@ class Message(PartialMessage):
     sticker_items: NotRequired[List[StickerItem]]
     position: NotRequired[int]
     role_subscription_data: NotRequired[RoleSubscriptionData]
+    poll: NotRequired[PollPayload]
 
 
 class Modal(TypedDict):

@@ -67,6 +67,7 @@ from .sticker import Sticker, GuildSticker, StickerPack
 from .scheduled_event import GuildScheduledEvent
 from .monetization import *
 from .soundboard import *
+from .poll import *
 
 
 MISSING = utils.MISSING

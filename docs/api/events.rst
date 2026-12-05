@@ -436,6 +436,16 @@ to handle it, which defaults to print a traceback and ignoring the exception.
     :param payload: The raw event payload data.
     :type payload: :class:`RawMessageUpdateEvent`
 
+.. function:: on_raw_poll_vote_add(payload)
+              on_raw_poll_vote_remove(payload)
+
+    Wird beim Hinzufügen oder Entfernen einer Stimme ausgelöst. Die Nachricht
+    muss nicht im Cache liegen. Erfordert :attr:`Intents.guild_polls` auf
+    Servern oder :attr:`Intents.dm_polls` in Direktnachrichten.
+
+    :param payload: IDs der Stimme und ihrer Nachricht.
+    :type payload: :class:`RawPollVoteActionEvent`
+
 .. function:: on_reaction_add(reaction, user)
 
     Called when a message has a reaction added to it. Similar to :func:`on_message_edit`,

@@ -94,6 +94,7 @@ PURPOSE: dict[str, str] = {
     'discord.iterators': 'Async iterators that page through REST results: message history, reactions, audit log, guilds, members, bans, threads, event users, entitlements.',
     'discord.member': '`Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`.',
     'discord.mentions': '`AllowedMentions` -- which mentions in a sent message may ping.',
+    'discord.poll': 'Umfrageentwürfe, Antwortmodelle, Ergebnisse und REST-Zugriff auf Stimmen und Umfrageende.',
     'discord.message': '`Message`, `PartialMessage`, attachments, message references/snapshots, interaction metadata and the message-level REST methods (edit, delete, pin, react, reply).',
     'discord.mixins': '`EqualityComparable` and `Hashable` -- `==` and `hash()` by snowflake id.',
     'discord.monetization': 'Premium apps: `SKU`, `Entitlement`, `Subscription`.',

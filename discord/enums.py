@@ -54,6 +54,7 @@ __all__ = (
     'InviteTargetType',
     'AutoArchiveDuration',
     'MessageType',
+    'MessageReferenceType',
     'ReactionType',
     'VoiceRegion',
     'VideoQualityMode',
@@ -728,6 +729,13 @@ class MessageType(Enum):
     guild_incident_report_false_alarm            = 39
     purchase_notification                        = 44
     poll_result                                  = 46
+
+
+class MessageReferenceType(Enum):
+    """Unterscheidet eine herkömmliche Referenz von einer Weiterleitung."""
+
+    default = 0
+    forward = 1
 
 
 class ReactionType(Enum):

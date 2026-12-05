@@ -92,6 +92,67 @@ async def gateway_rate_limited(ctx: Ctx) -> Result:
                   f'opcode={opcode} retry_after={retry_after:.1f}s meta_keys={sorted(meta)}')
 
 
+@scenario('poll_roundtrip')
+async def poll_roundtrip(ctx: Ctx) -> Result:
+    """Prüft Anlegen, Lesen, Wählerliste, Sofortende und Ergebnisnachricht auf Discord."""
+    draft = discord.Poll('Lib-Live-Test: Umfrage', duration=1, multiple=True)
+    draft.add_answer(text='A').add_answer(text='B', emoji='\u2705')
+    sent = await ctx.send(poll=draft)
+    fetched = await ctx.channel.fetch_message(sent.id)
+    poll = fetched.poll
+    assert poll is not None, 'GET lieferte keine Umfrage.'
+
+    def is_result(message: discord.Message) -> bool:
+        """Erkennt ausschließlich die Ergebnisnachricht der gerade erstellten Umfrage."""
+        return (message.type == discord.MessageType.poll_result
+                and message.channel.id == sent.channel.id
+                and message.reference is not None
+                and message.reference.message_id == sent.id)
+
+    waiter = asyncio.ensure_future(ctx.client.wait_for('message', check=is_result, timeout=20))
+    try:
+        voters = await poll.fetch_voters(poll.answers[0].id)
+        ended = await poll.end()
+        ctx.to_delete.insert(0, await waiter)
+    finally:
+        waiter.cancel()
+        await asyncio.gather(waiter, return_exceptions=True)
+    confirmed = await ctx.channel.fetch_message(sent.id)
+    assert confirmed.poll is not None and ended.poll is not None
+    original_expiry = poll.expires_at
+    expiry = confirmed.poll.expires_at
+    ok = (sent.poll is not None and poll.question == draft.question and poll.multiple
+          and [answer.text for answer in poll.answers] == ['A', 'B']
+          and poll.answers[1].emoji.name == draft.answers[1].emoji.name
+          and not voters and confirmed.poll.results is not None and confirmed.poll.results.is_finalized
+          and ended.id == confirmed.id == sent.id
+          and expiry is not None and original_expiry is not None and expiry < original_expiry)
+    return Result('poll_roundtrip', ok,
+                  f'Antworten={len(poll.answers)}, Wähler={len(voters)}, Ablauf vorgezogen={expiry != original_expiry}, '
+                  f'finalisiert={confirmed.poll.results.is_finalized if confirmed.poll.results else None}')
+
+
+@scenario('forward_roundtrip')
+async def forward_roundtrip(ctx: Ctx) -> Result:
+    """Prüft Referenztyp, Snapshot und unveränderten Inhalt nach Bearbeitung der Quelle."""
+    source = await ctx.send('Lib-Live-Test: Original', embed=discord.Embed(title='Original-Embed'))
+    reference = source.to_reference(type=discord.MessageReferenceType.forward)
+    forward = await ctx.send(reference=reference)
+    await source.edit(content='Lib-Live-Test: Bearbeitet')
+    updated = await ctx.channel.fetch_message(source.id)
+    fetched = await ctx.channel.fetch_message(forward.id)
+    snapshots = fetched.message_snapshots
+    ok = (updated.content == 'Lib-Live-Test: Bearbeitet' and fetched.reference is not None
+          and fetched.reference.type == discord.MessageReferenceType.forward
+          and fetched.reference.message_id == source.id and fetched.reference.channel_id == source.channel.id
+          and fetched.flags.has_snapshot and len(snapshots) == 1
+          and snapshots[0].content == 'Lib-Live-Test: Original'
+          and len(snapshots[0].embeds) == 1 and snapshots[0].embeds[0].title == 'Original-Embed')
+    return Result('forward_roundtrip', ok,
+                  f'Snapshots={len(snapshots)}, Flag={fetched.flags.has_snapshot}, '
+                  f'Quelle geändert={updated.content == "Lib-Live-Test: Bearbeitet"}')
+
+
 # --- Modals (interactive: a human has to click and submit) -------------------
 
 def _modal_a() -> discord.Modal:

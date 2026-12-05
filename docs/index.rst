@@ -116,6 +116,7 @@ voice support with DAVE.
   extras/discord-api-changes.md
   extras/components-v2.md
   extras/modals.md
+  extras/polls-and-forwards.md
   extras/soundboard.md
   extras/voice-dave.md
   extras/flags-and-enums.md

@@ -546,6 +546,28 @@ RawBulkMessageDeleteEvent
 .. autoclass:: RawBulkMessageDeleteEvent()
     :members:
 
+Umfragen und Weiterleitungen
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. autoclass:: Poll
+    :members:
+
+.. autoclass:: PollAnswer
+
+.. autoclass:: PollAnswerCount
+
+.. autoclass:: PollResults
+
+.. autoclass:: MessageSnapshot
+
+.. autoclass:: MessageReferenceType
+    :members:
+
+RawPollVoteActionEvent
+~~~~~~~~~~~~~~~~~~~~~~
+
+.. autoclass:: RawPollVoteActionEvent()
+
 RawMessageUpdateEvent
 ~~~~~~~~~~~~~~~~~~~~~~
 

@@ -18,6 +18,7 @@ sie veralten mit jedem Commit.
 | Umfragen, Stimmenereignisse und Weiterleitungen | `docs/extras/polls-and-forwards.md` |
 | Server-Tags, Rollenfarben und Sprachkanalstatus | `docs/extras/server-identity-role-colors-voice-status.md` |
 | Berechtigungen, Rollenstatistik und Nachrichtensuche | `docs/extras/server-queries.md` |
+| Anhangsmetadaten, Nachrichtenakteure und Audit-Log | `docs/extras/message-metadata-audit.md` |
 | Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
 Die Fork-Doku ist **englisch** (öffentliches Repo, englische Bibliothek); diese

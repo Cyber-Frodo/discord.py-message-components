@@ -26,6 +26,7 @@ DEALINGS IN THE SOFTWARE.
 from __future__ import annotations
 
 import asyncio
+from dataclasses import dataclass
 from datetime import datetime
 from base64 import b64decode
 import re
@@ -56,7 +57,7 @@ from .components import ActionRow, Button, SelectMenu, BaseComponentV2, Section,
 from .components import _component_factory
 from .embeds import Embed
 from .member import Member
-from .flags import MessageFlags
+from .flags import AttachmentFlags, MessageFlags
 from .file import File
 from .utils import escape_mentions, MISSING
 from .guild import Guild
@@ -114,6 +115,7 @@ _MCH = TypeVar('_MCH', TextChannel, VoiceChannel, StageChannel, ThreadChannel, F
 
 __all__ = (
     'Attachment',
+    'AttachmentEdit',
     'MessageInteraction',
     'Message',
     'PartialMessage',
@@ -138,6 +140,39 @@ def convert_emoji_reaction(emoji: Union[Reaction, Emoji, PartialEmoji, str]) -> 
         return emoji.strip('<>')
 
     raise InvalidArgument('emoji argument must be str, Emoji, or Reaction not {.__class__.__name__}.'.format(emoji))
+
+
+@dataclass(frozen=True)
+class AttachmentEdit:
+    """PATCH-Daten für einen bereits hochgeladenen Anhang.
+
+    Nur explizit gesetzte Felder werden übertragen. Ungültige Beschreibung
+    oder ungültiger Spoilerwert führen zu InvalidArgument.
+    """
+
+    id: int
+    description: Optional[str] = MISSING
+    spoiler: bool = MISSING
+
+    def __post_init__(self) -> None:
+        """Prüft ID und Metadaten vor der Anfrage; ungültige Werte: InvalidArgument."""
+        if type(self.id) is not int or self.id <= 0:
+            raise InvalidArgument('Die Anhang-ID muss eine positive Ganzzahl sein.')
+        if self.description is not MISSING and self.description is not None and (
+            not isinstance(self.description, str) or len(self.description) > 1024
+        ):
+            raise InvalidArgument('Die Anhangsbeschreibung darf höchstens 1024 Zeichen haben.')
+        if self.spoiler is not MISSING and type(self.spoiler) is not bool:
+            raise InvalidArgument('spoiler muss ein boolescher Wert sein.')
+
+    def _to_edit_dict(self) -> dict:
+        """Serialisiert ausschließlich Referenz-ID und ausdrücklich geänderte Felder."""
+        data: dict[str, Any] = {'id': str(self.id)}
+        if self.description is not MISSING:
+            data['description'] = self.description
+        if self.spoiler is not MISSING:
+            data['is_spoiler'] = self.spoiler
+        return data
 
 
 class Attachment(Hashable):
@@ -197,7 +232,7 @@ class Attachment(Hashable):
     """
 
     __slots__ = ('id', 'size', 'height', 'width', 'ephemeral', 'description',
-                 'filename', 'url', 'proxy_url', '_http', 'content_type', 'duration', '_waveform')
+                 'filename', 'url', 'proxy_url', '_http', 'content_type', 'duration', '_waveform', '_flags')
 
     def __init__(self, *, data: AttachmentPayload, state: ConnectionState):
         self.id: int = int(data['id'])
@@ -213,10 +248,22 @@ class Attachment(Hashable):
         self.content_type: str = data.get('content_type')
         self.duration: Optional[float] = data.get('duration_secs')
         self._waveform: Optional[List[int]] = data.get('waveform')
+        self._flags: Optional[int] = data.get('flags')
+
+    @property
+    def flags(self) -> AttachmentFlags:
+        """Die Maske der von Discord gelieferten Flags; bei fehlender Maske leer."""
+        return AttachmentFlags._from_value(self._flags or 0)
 
     def is_spoiler(self) -> bool:
-        """:class:`bool`: Whether this attachment contains a spoiler."""
+        """Liest das Spoiler-Flag; bei Payloads ohne Maske gilt das bisherige Dateinamenpräfix."""
+        if self._flags is not None:
+            return self.flags.is_spoiler
         return self.filename.startswith('SPOILER_')
+
+    def _to_edit_dict(self) -> dict:
+        """Behält den bestehenden Anhang bei, ohne eine Metadatenänderung zu senden."""
+        return {'id': str(self.id)}
     
     @property
     def waveform(self) -> Optional[bytearray]:
@@ -776,6 +823,8 @@ class Message(Hashable, Generic[_MCH]):
         Die Umfrage, sofern Discord sie im Nachrichten-Payload mitsendet.
     message_snapshots: Tuple[:class:`MessageSnapshot`, ...]
         Die von Discord gelieferten Momentaufnahmen einer Weiterleitung; sonst ein leeres Tupel.
+    actor: Optional[:class:`User`]
+        Der von Discord genannte Auslöser einer Nachricht, falls er vom Autor abweicht.
 
         .. versionadded:: 2.0
     guild: Optional[:class:`Guild`]
@@ -789,7 +838,7 @@ class Message(Hashable, Generic[_MCH]):
                  'role_mentions', '_cs_raw_role_mentions', 'type', 'flags',
                  '_cs_system_content', '_state', 'reactions', 'reference',
                  'application', 'activity', 'stickers', '_thread', 'interaction', 'guild',
-                  'role_subscription', 'position', 'poll', 'message_snapshots',)
+                  'role_subscription', 'position', 'poll', 'message_snapshots', 'actor',)
 
     if TYPE_CHECKING:
         _state: ConnectionState
@@ -819,6 +868,7 @@ class Message(Hashable, Generic[_MCH]):
         self.content: Optional[str] = data['content']
         self.nonce: Optional[str] = data.get('nonce')
         self.position: Optional[int] = data.get('position')
+        self._handle_actor(data.get('actor'))
         self.poll: Optional[Poll] = None
         if 'poll' in data:
             self._handle_poll(data['poll'])
@@ -1017,6 +1067,10 @@ class Message(Hashable, Generic[_MCH]):
 
     def _handle_attachments(self, value):
         self.attachments: List[Attachment] = [Attachment(data=a, state=self._state) for a in value]
+
+    def _handle_actor(self, value) -> None:
+        """Übernimmt den optionalen Akteur, ohne den Nachrichtenautor zu ändern."""
+        self.actor = self._state.store_user(value) if value is not None else None
 
     def _handle_embeds(self, value):
         self.embeds: List[Embed] = [Embed.from_dict(data) for data in value]
@@ -1474,6 +1528,24 @@ class Message(Hashable, Generic[_MCH]):
         else:
             await self._state.http.delete_message(self.channel.id, self.id)
 
+    async def edit_attachment(
+        self, attachment_id: int, *, description: Optional[str] = MISSING, spoiler: bool = MISSING,
+    ) -> Message:
+        """Ändert einen Anhang ohne neuen Upload und liefert die aktualisierte Nachricht.
+
+        Der aktuelle Anhangbestand wird frisch gelesen und vollständig übergeben.
+        Ohne Änderung, bei ungültigen Werten oder fehlender Anhang-ID: InvalidArgument.
+        Discord-Fehler werden weitergegeben.
+        """
+        update = AttachmentEdit(attachment_id, description=description, spoiler=spoiler)
+        if description is MISSING and spoiler is MISSING:
+            raise InvalidArgument('Mindestens eine Änderung am Anhang angeben.')
+        current = await self.channel.fetch_message(self.id)
+        if not any(item.id == attachment_id for item in current.attachments):
+            raise InvalidArgument('Der Anhang gehört nicht mehr zu dieser Nachricht.')
+        retained = [update if item.id == attachment_id else item for item in current.attachments]
+        return await current.edit(attachments=retained)
+
     async def edit(
             self,
             *,
@@ -1481,7 +1553,7 @@ class Message(Hashable, Generic[_MCH]):
             embed: Optional[Embed] = MISSING,
             embeds: Sequence[Embed] = MISSING,
             components: List[Union[ActionRow, List[Union[Button, Select]], BaseComponentV2]] = MISSING,
-            attachments: Sequence[Union[Attachment, File]] = MISSING,
+            attachments: Optional[Sequence[Union[Attachment, AttachmentEdit, File]]] = MISSING,
             keep_existing_attachments: bool = False,
             delete_after: Optional[float] = None,
             allowed_mentions: Optional[AllowedMentions] = MISSING,
@@ -1520,7 +1592,7 @@ class Message(Hashable, Generic[_MCH]):
         components: List[Union[:class:`~discord.ActionRow`, List[Union[:class:`~discord.Button`, :ref:`Select <select-like-objects>`]]]]
             A list of up to five :class:`~discord.ActionRow`s or :class:`list`,
             each containing up to five :class:`~discord.Button` or one :ref:`Select <select-like-objects>` like object.
-        attachments: List[Union[:class:`Attachment`, :class:`File`]]
+        attachments: List[Union[:class:`Attachment`, :class:`AttachmentEdit`, :class:`File`]]
             A list containing previous attachments to keep as well as new files to upload.
             You can use ``keep_existing_attachments`` to auto-add the existing attachments to the list.
             If ``None`` or empty, all attachments will be removed.
@@ -1568,7 +1640,9 @@ class Message(Hashable, Generic[_MCH]):
             previous_allowed_mentions = None
 
         if keep_existing_attachments and attachments is not MISSING:
-            attachments = [*self.attachments, *attachments]
+            additions = attachments or ()
+            replacements = {item.id for item in additions if isinstance(item, (Attachment, AttachmentEdit))}
+            attachments = [item for item in self.attachments if item.id not in replacements] + list(additions)
 
         if suppress_embeds is not MISSING:
             flags = MessageFlags._from_value(self.flags.value)
@@ -2140,7 +2214,7 @@ class PartialMessage(Hashable, Generic[_MCH]):
             embed: Optional[Embed] = MISSING,
             embeds: Sequence[Embed] = MISSING,
             components: List[Union[ActionRow, List[Union[Button, Select]], BaseComponentV2]] = MISSING,
-            attachments: Sequence[Union[Attachment, File]] = MISSING,
+            attachments: Optional[Sequence[Union[Attachment, AttachmentEdit, File]]] = MISSING,
             delete_after: Optional[float] = None,
             allowed_mentions: Optional[AllowedMentions] = MISSING,
             suppress_embeds: bool = MISSING
@@ -2181,7 +2255,7 @@ class PartialMessage(Hashable, Generic[_MCH]):
         components: List[Union[:class:`~discord.ActionRow`, List[Union[:class:`~discord.Button`, :ref:`Select <select-like-objects>`]]]]
             A list of up to five :class:`~discord.ActionRow`s or :class:`list`,
             each containing up to five :class:`~discord.Button` or one :ref:`Select <select-like-objects>` like object.
-        attachments: List[Union[:class:`Attachment`, :class:`File`]]
+        attachments: List[Union[:class:`Attachment`, :class:`AttachmentEdit`, :class:`File`]]
             A list containing previous attachments to keep as well as new files to upload.
             
             When  ``None`` or empty, all attachment will be removed.

@@ -48,15 +48,15 @@ plus the upload limit. Priority 2 is open.
 | 2025-07-02 | **Gradient role colours** (`colors` object, `color` deprecated), guild tags (`primary_guild` on users) | Server-Tags und Einzelfarben live geprüft, Verläufe offline — [Server-Tags und Rollenfarben](server-identity-role-colors-voice-status.md) |
 | 2025-09-10 | Bot member profile: `banner`, `avatar`, `bio` via modify current member | **No** |
 | 2026-04-20 | **Voice channel status** `PUT /channels/{id}/voice-status`, `SET_VOICE_CHANNEL_STATUS` `1 << 48`, opcode 43, two gateway events | Status und Opcode 43 live, Startzeit-Event offline — [Sprachkanalstatus](server-identity-role-colors-voice-status.md) |
-| 2026-06-24 | Edit attachment `description`/`is_spoiler` | **No** |
+| 2026-06-24 | Edit attachment `description`/`is_spoiler` | Live geprüft — [Anhänge und Audit-Log](message-metadata-audit.md) |
 | 2026-07-16 | `app_permissions` on resolved channels | **No** — `app_permissions` exists only on the interaction itself (`interactions.py`) |
 | 2025-12-09 | Get guild role member counts | Live geprüft — [Server-Abfragen](server-queries.md) |
 | 2026-03-19 | Search guild messages (needs Message Content) | Treffer und Löschung live, HTTP 202 offline geprüft — [Server-Abfragen](server-queries.md) |
 | 2026-10-30 | Member/role permission endpoints (guild and channel) | Vier GET-Routen live geprüft — [Server-Abfragen](server-queries.md) |
 | 2026-01-13, 09-18 | Invite target users, `role_ids` on invites | **No** |
-| 2026-10-29 | Audit log `CHANNEL_POSITION_UPDATE` (16), `ROLE_POSITION_UPDATE` (33), voice status (192, 193) | **No** |
-| 2026-10-28 | Content-scan flags on attachments/embeds | **No** |
-| 2026-11-30 | `actor` on `USER_JOIN` system messages | **No** |
+| 2026-10-29 | Audit log `CHANNEL_POSITION_UPDATE` (16), `ROLE_POSITION_UPDATE` (33), voice status (192, 193) | 33/192/193 live, 16 offline; 192/193 waren als ältere Namen vorhanden — [Anhänge und Audit-Log](message-metadata-audit.md) |
+| 2026-10-28 | Content-scan flags on attachments/embeds | Anhang-Flags verfügbar; Embed-Flags noch offen — [Anhänge und Audit-Log](message-metadata-audit.md) |
+| 2026-11-30 | `actor` on `USER_JOIN` system messages | Modell und Teilupdate offline geprüft — [Anhänge und Audit-Log](message-metadata-audit.md) |
 | 2026-05-07 | `flags_new` on applications (bits above 30) | **No** |
 | 2026-03-03 | 15 user/message context commands per type (was 5) | n/a (limit is Discord-side) |
 | 2026-09-03 | upload limit 20 MiB (was 10) | **Fixed 2026-12-05** — `Guild.filesize_limit` reported **8 MiB** for boost tier 0 and 1; now 20 MiB |

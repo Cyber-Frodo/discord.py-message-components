@@ -247,7 +247,18 @@ class AuditLogEntry(Hashable):
         self.extra = data.get('options')
 
         if isinstance(self.action, enums.AuditLogAction) and self.extra:
-            if self.action is enums.AuditLogAction.member_prune:
+            if self.action in (enums.AuditLogAction.channel_position_update, enums.AuditLogAction.role_position_update):
+                count = self.extra.get('count')
+                self.extra = type('_AuditLogProxy', (), {'count': int(count) if count is not None else None})()
+            elif self.action in (enums.AuditLogAction.voice_channel_status_create,
+                                 enums.AuditLogAction.voice_channel_status_delete):
+                channel_id = utils._get_as_snowflake(self.extra, 'channel_id')
+                elems = {
+                    'channel': self._convert_target_channel(channel_id),
+                    'status': self.extra.get('status') or None,
+                }
+                self.extra = type('_AuditLogProxy', (), elems)()
+            elif self.action is enums.AuditLogAction.member_prune:
                 # member prune has two keys with useful information
                 self.extra = type('_AuditLogProxy', (), {k: int(v) for k, v in self.extra.items()})()
             elif self.action is enums.AuditLogAction.member_move or self.action is enums.AuditLogAction.message_delete:
@@ -341,6 +352,8 @@ class AuditLogEntry(Hashable):
         return self.guild
 
     def _convert_target_channel(self, target_id):
+        if target_id is None:
+            return None
         ch = self.guild.get_channel(target_id)
         if ch is None:
             return Object(id=target_id)
@@ -350,10 +363,18 @@ class AuditLogEntry(Hashable):
         return self._get_member(target_id)
 
     def _convert_target_role(self, target_id):
+        if target_id is None:
+            return None
         role = self.guild.get_role(target_id)
         if role is None:
             return Object(id=target_id)
         return role
+
+    def _convert_target_voice_channel_status(self, target_id):
+        """Löst nach Möglichkeit den Sprachkanal auf; ohne IDs gibt es kein Ziel."""
+        if target_id is not None:
+            return self._convert_target_channel(target_id)
+        return getattr(self.extra, 'channel', None)
 
     def _convert_target_invite(self, target_id):
         # invites have target_id set to null

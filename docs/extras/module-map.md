@@ -2,7 +2,7 @@
 
 # Module map
 
-All **97 modules** under `discord/`, **66,878 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **97 modules** under `discord/`, **67,030 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -19,7 +19,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`appinfo`](#discordappinfo) | 291 | The bot application's own info (`AppInfo`, from `GET /oauth2/applications/@me`) and its install parameters. |
 | [`application_commands`](#discordapplication_commands) | 2,492 | Slash, user and message commands: definition, option parsing and type conversion, sub-commands/groups, localizations, permissions, and comparison with what Discord has registered. |
 | [`asset`](#discordasset) | 488 | CDN assets (avatars, icons, banners, ...): URL building, size/format checks, `read()`/`save()`. Has no `.url` -- use `str(asset)`. |
-| [`audit_logs`](#discordaudit_logs) | 418 | Audit log entries and the before/after diff of each change, transformed into library objects. |
+| [`audit_logs`](#discordaudit_logs) | 439 | Audit log entries and the before/after diff of each change, transformed into library objects. |
 | [`auto_updater`](#discordauto_updater) | 230 | Opt-in update notice (`Client(auto_check_for_updates=True)`, default off): asks upstream's `api.discord4py.dev` for the latest release of the installed branch and prints a `pip install` hint. Knows nothing about this fork's branches -- leave it off. |
 | [`automod`](#discordautomod) | 820 | AutoMod rules, trigger metadata, actions and the action-execution event payload. `AutoModAction.to_dict()` is broken (see CLAUDE.md). |
 | [`backoff`](#discordbackoff) | 86 | Exponential backoff with jitter for gateway reconnect attempts. |
@@ -30,7 +30,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`context_managers`](#discordcontext_managers) | 67 | `Typing` -- the context manager behind `async with channel.typing()`; re-triggers the typing indicator every 5 s. |
 | [`embeds`](#discordembeds) | 684 | `Embed` builder and the proxy objects that expose its sub-fields. |
 | [`emoji`](#discordemoji) | 262 | Custom guild emojis (`Emoji`): edit, delete, URL. |
-| [`enums`](#discordenums) | 1,249 | Every enum of the API (channel types, component types, button styles, interaction types, ...) on a custom fast `Enum` implementation, plus `try_enum()` for unknown values. |
+| [`enums`](#discordenums) | 1,255 | Every enum of the API (channel types, component types, button styles, interaction types, ...) on a custom fast `Enum` implementation, plus `try_enum()` for unknown values. |
 | [`errors`](#discorderrors) | 345 | The library's exception hierarchy: HTTP errors (`Forbidden`, `NotFound`, ...), gateway errors, privileged-intent errors, component validation errors. |
 | [`ext.commands`](#discordextcommands) | 20 | Package entry point of the prefix-command framework; re-exports bot, cogs, converters, checks, cooldowns, errors and help. |
 | [`ext.commands._types`](#discordextcommands_types) | 30 | Internal type aliases for `ext.commands` (check and hook callables). |
@@ -45,17 +45,17 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`ext.commands.view`](#discordextcommandsview) | 194 | `StringView` -- the tokenizer that splits a message into command name and arguments, including quotes. |
 | [`ext.tasks`](#discordexttasks) | 507 | `Loop` and `@tasks.loop`: background loops with interval/time schedule and reconnect handling. `next_iteration` has no setter (see CLAUDE.md). |
 | [`file`](#discordfile) | 173 | `File` (upload with a message) and `UploadFile` (attachment upload helper). |
-| [`flags`](#discordflags) | 1,552 | Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`), user/guild-member/application/SKU flags, member cache flags. |
+| [`flags`](#discordflags) | 1,600 | Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`), user/guild-member/application/SKU flags, member cache flags. |
 | [`gateway`](#discordgateway) | 1,222 | WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) that feeds every event into the parsers in `state`, and the voice gateway (v8, DAVE opcodes, binary frames). |
 | [`guild`](#discordguild) | 4,063 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
-| [`http`](#discordhttp) | 2,092 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
+| [`http`](#discordhttp) | 2,093 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
 | [`integrations`](#discordintegrations) | 439 | Guild integrations (Twitch/YouTube/bot integrations) and their applications and accounts. |
 | [`interactions`](#discordinteractions) | 1,995 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
 | [`invite`](#discordinvite) | 471 | `Invite` and the partial guild/channel objects an invite carries. |
 | [`iterators`](#discorditerators) | 1,245 | Async iterators that page through REST results: message history, reactions, audit log, guilds, members, bans, threads, event users, entitlements. |
 | [`member`](#discordmember) | 1,237 | `Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`. |
 | [`mentions`](#discordmentions) | 127 | `AllowedMentions` -- which mentions in a sent message may ping. |
-| [`message`](#discordmessage) | 2,252 | `Message`, `PartialMessage`, attachments, message references/snapshots, interaction metadata and the message-level REST methods (edit, delete, pin, react, reply). |
+| [`message`](#discordmessage) | 2,326 | `Message`, `PartialMessage`, attachments, message references/snapshots, interaction metadata and the message-level REST methods (edit, delete, pin, react, reply). |
 | [`mixins`](#discordmixins) | 44 | `EqualityComparable` and `Hashable` -- `==` and `hash()` by snowflake id. |
 | [`monetization`](#discordmonetization) | 231 | Premium apps: `SKU`, `Entitlement`, `Subscription`. |
 | [`oauth2`](#discordoauth2) | 19 | Package entry point of the OAuth2 client (separate from the bot client; not used by ELYX or the CoC bot). |
@@ -96,7 +96,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`types.guild`](#discordtypesguild) | 376 | TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and soundboard payloads. |
 | [`types.integration`](#discordtypesintegration) | 100 | TypedDicts: integration payloads. |
 | [`types.interaction`](#discordtypesinteraction) | 164 | TypedDicts: interaction payloads and their data. |
-| [`types.message`](#discordtypesmessage) | 483 | TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2. |
+| [`types.message`](#discordtypesmessage) | 485 | TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2. |
 | [`types.monetization`](#discordtypesmonetization) | 92 | TypedDicts: SKU, entitlement and subscription payloads. |
 | [`types.snowflake`](#discordtypessnowflake) | 47 | TypedDicts: snowflake aliases. |
 | [`types.sticker`](#discordtypessticker) | 81 | TypedDicts: sticker payloads. |
@@ -233,7 +233,7 @@ CDN assets (avatars, icons, banners, ...): URL building, size/format checks, `re
 
 ### `discord.audit_logs`
 
-`discord/audit_logs.py` · 418 lines
+`discord/audit_logs.py` · 439 lines
 
 Audit log entries and the before/after diff of each change, transformed into library objects.
 
@@ -425,7 +425,7 @@ Custom guild emojis (`Emoji`): edit, delete, URL.
 
 ### `discord.enums`
 
-`discord/enums.py` · 1,249 lines
+`discord/enums.py` · 1,255 lines
 
 Every enum of the API (channel types, component types, button styles, interaction types, ...) on a custom fast `Enum` implementation, plus `try_enum()` for unknown values.
 
@@ -781,7 +781,7 @@ Functions: `loop()`
 
 ### `discord.flags`
 
-`discord/flags.py` · 1,552 lines
+`discord/flags.py` · 1,600 lines
 
 Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`), user/guild-member/application/SKU flags, member cache flags.
 
@@ -793,6 +793,7 @@ Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`)
 | `SystemChannelFlags` | `BaseFlags` | Wraps up a Discord system channel flag value. |
 | `ChannelFlags` | `BaseFlags` | Wraps up a Discord Channel flag value |
 | `MessageFlags` | `BaseFlags` | Wraps up a Discord Message flag value. |
+| `AttachmentFlags` | `BaseFlags` | Flags der Discord-Anhänge; eine leere Maske ist kein Scan-Entwarnungssignal. |
 | `PublicUserFlags` | `BaseFlags` | Wraps up the Discord User Public flags. |
 | `GuildMemberFlags` | `BaseFlags` | Wraps up the Discord Guild Member flags. |
 | `Intents` | `BaseFlags` | Wraps up a Discord gateway intent flag. |
@@ -844,7 +845,7 @@ Functions: `default_callback()`
 
 ### `discord.http`
 
-`discord/http.py` · 2,092 lines
+`discord/http.py` · 2,093 lines
 
 `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup.
 
@@ -976,12 +977,13 @@ Functions: `flatten_user()`
 
 ### `discord.message`
 
-`discord/message.py` · 2,252 lines
+`discord/message.py` · 2,326 lines
 
 `Message`, `PartialMessage`, attachments, message references/snapshots, interaction metadata and the message-level REST methods (edit, delete, pin, react, reply).
 
 | Class | Bases | Summary |
 | --- | --- | --- |
+| `AttachmentEdit` | -- | PATCH-Daten für einen bereits hochgeladenen Anhang. |
 | `Attachment` | `Hashable` | Represents an attachment from Discord. |
 | `MessageInteraction` | -- | Represents the `~Message.interaction` object of a message that is a response to an interaction without an existing message. |
 | `RoleSubscriptionInfo` | -- | Represents a message's role subscription information. |
@@ -1680,7 +1682,7 @@ TypedDicts: interaction payloads and their data.
 
 ### `discord.types.message`
 
-`discord/types/message.py` · 483 lines
+`discord/types/message.py` · 485 lines
 
 TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2.
 

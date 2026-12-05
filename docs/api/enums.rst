@@ -1290,6 +1290,27 @@ of :class:`enum.Enum`.
         .. versionadded:: 1.3
 
 
+    .. attribute:: channel_position_update
+
+        Kanäle wurden umsortiert (16). ``extra.count`` kann die Zahl der
+        Positionsänderungen enthalten.
+
+    .. attribute:: role_position_update
+
+        Rollen wurden umsortiert (33). ``extra.count`` kann die Zahl der
+        Positionsänderungen enthalten.
+
+    .. attribute:: voice_channel_status_create
+
+        Ein Sprachkanalstatus wurde gesetzt (192). Alias von
+        ``voice_channel_status_update``.
+
+    .. attribute:: voice_channel_status_delete
+
+        Ein Sprachkanalstatus wurde entfernt (193). Alias von
+        ``voice_channel_status_clear``.
+
+
 .. class:: AuditLogActionCategory
 
     Represents the category that the :class:`AuditLogAction` belongs to.

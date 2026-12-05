@@ -60,6 +60,11 @@ Attachment
 .. autoclass:: Attachment()
     :members:
 
+.. autoclass:: AttachmentEdit
+
+.. autoclass:: AttachmentFlags
+    :members:
+
 Asset
 ~~~~~
 

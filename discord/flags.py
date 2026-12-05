@@ -42,6 +42,7 @@ __all__ = (
     'SystemChannelFlags',
     'ChannelFlags',
     'MessageFlags',
+    'AttachmentFlags',
     'PublicUserFlags',
     'GuildMemberFlags',
     'Intents',
@@ -456,6 +457,53 @@ class MessageFlags(BaseFlags):
     def is_component_v2(self):
         """:class:`bool`: Returns ``True`` if allows you to create fully component-driven messages."""
         return 1 << 15
+
+
+@fill_with_flags()
+class AttachmentFlags(BaseFlags):
+    """Flags der Discord-Anhänge; eine leere Maske ist kein Scan-Entwarnungssignal."""
+
+    __slots__ = ()
+
+    @flag_value
+    def is_clip(self):
+        """:class:`bool`: Der Anhang stammt aus einem Clip."""
+        return 1 << 0
+
+    @flag_value
+    def is_thumbnail(self):
+        """:class:`bool`: Der Anhang ist das Vorschaubild eines Medien-Threads."""
+        return 1 << 1
+
+    @flag_value
+    def is_remix(self):
+        """:class:`bool`: Der Anhang wurde im Discord-Client als Remix bearbeitet."""
+        return 1 << 2
+
+    @flag_value
+    def is_spoiler(self):
+        """:class:`bool`: Discord markiert den Anhang als Spoiler."""
+        return 1 << 3
+
+    @flag_value
+    def contains_explicit_content(self):
+        """:class:`bool`: Discord hat explizite Inhalte markiert."""
+        return 1 << 4
+
+    @flag_value
+    def is_animated(self):
+        """:class:`bool`: Der Anhang ist animiert."""
+        return 1 << 5
+
+    @flag_value
+    def contains_gore_content(self):
+        """:class:`bool`: Discord hat drastische Gewaltinhalte markiert."""
+        return 1 << 6
+
+    @flag_value
+    def contains_self_harm_content(self):
+        """:class:`bool`: Discord hat Inhalte zu Selbstverletzung markiert."""
+        return 1 << 7
 
 
 @fill_with_flags()

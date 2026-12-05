@@ -59,7 +59,7 @@ if TYPE_CHECKING:
     from .flags import MessageFlags
     from .enums import InteractionCallbackType   # was: `from enums` -- missing dot
     from .embeds import Embed
-    from .message import Attachment, MessageReference
+    from .message import Attachment, AttachmentEdit, MessageReference
     from .poll import Poll
     from .types import (
         guild,
@@ -110,6 +110,31 @@ class MultipartParameters:
                 file.close()
 
 
+def _encode_message_attachments(attachments, files):
+    """Liefert Uploads und Anhang-Payload; MISSING lässt das Feld unverändert."""
+    if attachments is MISSING:
+        if files is MISSING or files is None:
+            return files, MISSING
+        attachments = files
+    else:
+        attachments = attachments or ()
+        files = [item for item in attachments if isinstance(item, File)]
+
+    payload = []
+    seen = set()
+    file_index = 0
+    for item in attachments:
+        if isinstance(item, File):
+            payload.append(item.to_dict(file_index))
+            file_index += 1
+        else:
+            if item.id in seen:
+                raise InvalidArgument('Ein bestehender Anhang darf nicht doppelt angegeben werden.')
+            seen.add(item.id)
+            payload.append(item._to_edit_dict())
+    return files, payload
+
+
 def handle_message_parameters(
         content: Optional[str] = MISSING,
         *,
@@ -122,7 +147,7 @@ def handle_message_parameters(
         files: Sequence[File] = MISSING,
         embed: Optional[Embed] = MISSING,
         embeds: Sequence[Embed] = MISSING,
-        attachments: Sequence[Union[Attachment, File]] = MISSING,
+        attachments: Optional[Sequence[Union[Attachment, AttachmentEdit, File]]] = MISSING,
         components: List[Union[ActionRow, List[Union[Button, BaseSelect]], BaseComponentV2]] = MISSING,
         allowed_mentions: Optional[AllowedMentions] = MISSING,
         message_reference: Optional[MessageReference] = MISSING,
@@ -245,20 +270,8 @@ def handle_message_parameters(
         else:
             files = [file]
 
-    if attachments is MISSING:
-        attachments = files
-    else:
-        files = [a for a in attachments if isinstance(a, File)]
-
-    if attachments is not MISSING:
-        file_index = 0
-        attachments_payload = []
-        for attachment in attachments:
-            if isinstance(attachment, File):
-                attachments_payload.append(attachment.to_dict(file_index))
-                file_index += 1
-            else:
-                attachments_payload.append(attachment.to_dict())  # type: ignore
+    files, attachments_payload = _encode_message_attachments(attachments, files)
+    if attachments_payload is not MISSING:
         payload['attachments'] = attachments_payload
 
     if channel_payload is not MISSING:
@@ -296,7 +309,7 @@ def handle_interaction_message_parameters(
         files: Sequence[File] = MISSING,
         embed: Optional[Embed] = MISSING,
         embeds: Sequence[Embed] = MISSING,
-        attachments: Sequence[Union[Attachment, File]] = MISSING,
+        attachments: Optional[Sequence[Union[Attachment, AttachmentEdit, File]]] = MISSING,
         components: List[Union[ActionRow, List[Union[Button, BaseSelect]]]] = MISSING,
         allowed_mentions: Optional[AllowedMentions] = MISSING,
         message_reference: Optional[MessageReference] = MISSING,
@@ -403,20 +416,8 @@ def handle_interaction_message_parameters(
         else:
             files = [file]
 
-    if attachments is MISSING:
-        attachments = files
-    else:
-        files = [a for a in attachments if isinstance(a, File)]
-
-    if attachments is not MISSING:
-        file_index = 0
-        attachments_payload = []
-        for attachment in attachments:
-            if isinstance(attachment, File):
-                attachments_payload.append(attachment.to_dict(file_index))
-                file_index += 1
-            else:
-                attachments_payload.append(attachment.to_dict())  # type: ignore
+    files, attachments_payload = _encode_message_attachments(attachments, files)
+    if attachments_payload is not MISSING:
         payload['attachments'] = attachments_payload
 
     multipart = []

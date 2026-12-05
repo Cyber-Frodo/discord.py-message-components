@@ -249,7 +249,8 @@ MessageComponent = Union[Button, SelectMenu, TextInput, Section, TextDisplay, Me
 class Attachment(TypedDict):
     id: SnowflakeID
     filename: str
-    description: NotRequired[str]
+    description: NotRequired[Optional[str]]
+    flags: NotRequired[int]
     content_type: NotRequired[str]
     size: int
     url: str
@@ -475,6 +476,7 @@ class Message(PartialMessage):
     position: NotRequired[int]
     role_subscription_data: NotRequired[RoleSubscriptionData]
     poll: NotRequired[PollPayload]
+    actor: NotRequired[User]
 
 
 class Modal(TypedDict):

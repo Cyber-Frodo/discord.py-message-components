@@ -7,6 +7,8 @@ what a reader needs to judge the claim, not a generic "worked".
 from __future__ import annotations
 
 import asyncio
+from base64 import b64decode
+from io import BytesIO
 from uuid import uuid4
 
 import discord
@@ -337,6 +339,96 @@ async def guild_message_search_roundtrip(ctx: Ctx) -> Result:
                   f'Treffer={found}, Abfragen={attempts}, HTTP 202={indexing_responses}, Löschung bestätigt.')
 
 
+@scenario('attachment_metadata_roundtrip')
+async def attachment_metadata_roundtrip(ctx: Ctx) -> Result:
+    """Ändert einen von zwei hochgeladenen Anhängen und vergleicht IDs und Dateibytes."""
+    images = (
+        b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC'),
+        b64decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGNgYPgPAAEDAQAIicLsAAAAAElFTkSuQmCC'),
+    )
+    message = await ctx.channel.send('Lib-Live-Test: Anhangsmetadaten', files=[
+        discord.File(BytesIO(images[0]), filename='rot.png', description='Original'),
+        discord.File(BytesIO(images[1]), filename='blau.png', description='Unverändert'),
+    ])
+    try:
+        first_id, second_id = (item.id for item in message.attachments)
+        assert not any(item.is_spoiler() for item in message.attachments)
+        await message.edit_attachment(first_id, description='Neu', spoiler=True)
+        fetched = await ctx.channel.fetch_message(message.id)
+        first, second = fetched.attachments
+        assert (first.id, second.id) == (first_id, second_id)
+        assert first.description == 'Neu' and first.is_spoiler(), (
+            f'Metadaten nach Setzen: Beschreibung={first.description!r}, Spoiler={first.is_spoiler()}, '
+            f'Flags={first.flags.value}.'
+        )
+        assert second.description == 'Unverändert' and not second.is_spoiler()
+        await fetched.edit_attachment(first_id, spoiler=False)
+        cleared = await ctx.channel.fetch_message(message.id)
+        assert cleared.attachments[0].description == 'Neu' and not cleared.attachments[0].is_spoiler()
+        await cleared.edit_attachment(first_id, description=None)
+        confirmed = await ctx.channel.fetch_message(message.id)
+        first, second = confirmed.attachments
+        assert (first.id, second.id) == (first_id, second_id)
+        assert first.description in (None, '') and not first.is_spoiler(), f'Beschreibung nach Löschen={first.description!r}.'
+        assert second.description == 'Unverändert' and not second.is_spoiler()
+        assert tuple(await asyncio.gather(first.read(), second.read())) == images
+    finally:
+        await message.delete()
+        try:
+            await ctx.channel.fetch_message(message.id)
+        except discord.NotFound:
+            pass
+        else:
+            raise AssertionError('Anhang-Testnachricht ist noch abrufbar.')
+    return Result('attachment_metadata_roundtrip', True,
+                  'Beschreibung und Spoiler gesetzt und entfernt; 2 IDs und beide Dateiinhalte unverändert.')
+
+
+@scenario('audit_modern_actions_readback')
+async def audit_modern_actions_readback(ctx: Ctx) -> Result:
+    """Liest vorhandene Audit-Einträge; erzeugt keine Rechte-, Positions- oder Kanaländerungen."""
+    actions = discord.AuditLogAction
+    count = 0
+    present = []
+    for action in (actions.channel_position_update, actions.role_position_update,
+                   actions.voice_channel_status_create, actions.voice_channel_status_delete):
+        entries = [entry async for entry in ctx.guild.audit_logs(limit=5, action=action)]
+        for entry in entries:
+            assert entry.action is action
+            assert entry.category is not None
+            _target = entry.target
+            if entry.extra is not None and action.value in (16, 33):
+                assert entry.extra.count is None or entry.extra.count >= 0
+            elif entry.extra is not None:
+                assert entry.extra.channel is not None
+        if entries:
+            present.append(action.value)
+            count += len(entries)
+    if not present:
+        return Result('audit_modern_actions_readback', None, 'Keine vorhandenen Audit-Einträge für die vier IDs.')
+    return Result('audit_modern_actions_readback', True, f'{count} Einträge gelesen; belegte Typen={present}.')
+
+
+@scenario('message_actor_readback')
+async def message_actor_readback(ctx: Ctx) -> Result:
+    """Sucht in vorhandenen Systemnachrichten nach einem Akteur; loggt nur Zähler."""
+    channel = ctx.guild.system_channel
+    if channel is None:
+        return Result('message_actor_readback', None, 'Testserver hat keinen Systemkanal.')
+    examined = 0
+    actors = 0
+    async for message in channel.history(limit=40):
+        if message.type != discord.MessageType.new_member:
+            continue
+        examined += 1
+        if message.actor is not None:
+            assert message.actor.id != message.author.id
+            actors += 1
+    return Result('message_actor_readback', True if actors else None,
+                  f'Beitrittsnachrichten={examined}, davon mit abweichendem actor={actors}.')
+
+
+# --- Modals (interactive: a human has to click and submit) -------------------
 # --- Modals (interactive: a human has to click and submit) -------------------
 
 def _modal_a() -> discord.Modal:

@@ -296,6 +296,7 @@ class DiscordWebSocket:
     HEARTBEAT_ACK             = 11
     GUILD_SYNC                = 12
     REQUEST_SOUNDBOARD_SOUNDs = 31
+    REQUEST_CHANNEL_INFO = 43
 
     def __init__(self, socket, *, loop):
         self.socket = socket
@@ -738,6 +739,13 @@ class DiscordWebSocket:
             }
         }
         await self.send_as_json(payload)
+
+    async def request_channel_info(self, guild_id: int) -> None:
+        """Fordert Status und Sitzungsbeginn an; die Antwort folgt als CHANNEL_INFO."""
+        await self.send_as_json({
+            'op': self.REQUEST_CHANNEL_INFO,
+            'd': {'guild_id': str(guild_id), 'fields': ['status', 'voice_start_time']},
+        })
 
     async def close(self, code=4000):
         if self._keep_alive:

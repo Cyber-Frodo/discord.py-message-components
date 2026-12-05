@@ -25,7 +25,7 @@ from collections import namedtuple
 from .appinfo import AppInfo
 from .automod import *
 from .client import Client
-from .user import User, ClientUser
+from .user import User, ClientUser, PrimaryGuild
 from .emoji import Emoji
 from .partial_emoji import PartialEmoji
 from .activity import *
@@ -38,7 +38,7 @@ from .message import *
 from .asset import Asset
 from .errors import *
 from .permissions import Permissions, PermissionOverwrite
-from .role import Role, RoleTags
+from .role import Role, RoleTags, RoleColors
 from .file import File, UploadFile
 from .colour import Color, Colour
 from .integrations import Integration, IntegrationAccount, BotIntegration, IntegrationApplication, StreamIntegration

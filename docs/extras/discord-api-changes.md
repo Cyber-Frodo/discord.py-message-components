@@ -45,9 +45,9 @@ plus the upload limit. Priority 2 is open.
 | 2025-10-15 | **File Upload** component in modals (0–10 files) | **Yes, live-tested 2026-12-05** (image upload) |
 | 2026-02-12 | **Radio group, checkbox group, checkbox** in modals | **Yes, live-tested 2026-12-05** |
 | 2026-08-05 | File-type filter for file upload and `ATTACHMENT` options | **File upload: yes** (`file_types`); `ATTACHMENT` option: no |
-| 2025-07-02 | **Gradient role colours** (`colors` object, `color` deprecated), guild tags (`primary_guild` on users) | **No** |
+| 2025-07-02 | **Gradient role colours** (`colors` object, `color` deprecated), guild tags (`primary_guild` on users) | Implementiert — [Server-Tags und Rollenfarben](server-identity-role-colors-voice-status.md) |
 | 2025-09-10 | Bot member profile: `banner`, `avatar`, `bio` via modify current member | **No** |
-| 2026-04-20 | **Voice channel status** `PUT /channels/{id}/voice-status`, `SET_VOICE_CHANNEL_STATUS` `1 << 48`, opcode 43, two gateway events | permission **yes**; route commented out in `http.py`; events **no** |
+| 2026-04-20 | **Voice channel status** `PUT /channels/{id}/voice-status`, `SET_VOICE_CHANNEL_STATUS` `1 << 48`, opcode 43, two gateway events | Implementiert — [Sprachkanalstatus](server-identity-role-colors-voice-status.md) |
 | 2026-06-24 | Edit attachment `description`/`is_spoiler` | **No** |
 | 2026-07-16 | `app_permissions` on resolved channels | **No** — `app_permissions` exists only on the interaction itself (`interactions.py`) |
 | 2025-12-09 | Get guild role member counts | **No** |

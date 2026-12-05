@@ -45,7 +45,7 @@ from .application_commands import GuildAppCommandPermissions
 from .activity import BaseActivity
 from .audit_logs import AuditLogEntry
 from .scheduled_event import GuildScheduledEvent
-from .user import User, ClientUser
+from .user import User, ClientUser, PrimaryGuild
 from .emoji import Emoji
 from .sticker import Sticker, GuildSticker
 from .mentions import AllowedMentions
@@ -299,12 +299,15 @@ class ConnectionState:
         # this way is 300% faster than `dict.setdefault`.
         user_id = int(data['id'])
         try:
-            return self._users[user_id]
+            user = self._users[user_id]
         except KeyError:
             user = User(state=self, data=data)
             if user.discriminator != '0000':
                 self._users[user_id] = user
             return user
+        if 'primary_guild' in data:
+            user._primary_guild = PrimaryGuild._from_data(data['primary_guild'])
+        return user
 
     def store_user_no_intents(self, data):
         return User(state=self, data=data)
@@ -884,25 +887,6 @@ class ConnectionState:
         else:
             log.debug('VOICE_CHANNEL_EFFECT_SEND referencing an unknown guild ID: %s. Discarding.', data['guild_id'])
 
-    def parse_voice_channel_status_update(self, data):
-        guild = self._get_guild(int(data['guild_id']))
-        if guild is not None:
-            channel = guild.get_channel(int(data['id']))
-            if channel is not None:
-                before = copy.copy(channel.status)
-                channel._status = status = data['status']
-                self.dispatch('voice_channel_status_update', channel, before, status)
-            else:
-                log.debug(
-                    'VOICE_CHANNEL_STATUS_UPDATE referencing an unknown channel ID: %s. Discarding.',
-                    data['id']
-                )
-        else:
-            log.debug(
-                'VOICE_CHANNEL_STATUS_UPDATE referencing an unknown guild ID: %s. Discarding.',
-                data['guild_id']
-            )
-
     def parse_message_reaction_add(self, data):
         emoji = data['emoji']
         emoji_id = utils._get_as_snowflake(emoji, 'id')
@@ -1056,6 +1040,39 @@ class ConnectionState:
                 log.debug('CHANNEL_UPDATE referencing an unknown channel ID: %s. Discarding.', channel_id)
         else:
             log.debug('CHANNEL_UPDATE referencing an unknown guild ID: %s. Discarding.', guild_id)
+
+    def parse_channel_info(self, data: gw.ChannelInfoEvent) -> None:
+        """Übernimmt mitgelieferte flüchtige Felder und meldet die Gateway-Antwort."""
+        guild_id = int(data['guild_id'])
+        guild = self._get_guild(guild_id)
+        entries = data['channels']
+        if guild is not None:
+            for entry in entries:
+                channel = guild.get_channel(int(entry['id']))
+                if isinstance(channel, VoiceChannel):
+                    if 'status' in entry:
+                        channel._status = entry['status']
+                    if 'voice_start_time' in entry:
+                        channel._update_voice_start_time(entry['voice_start_time'])
+        self.dispatch('channel_info', guild_id, entries)
+
+    def parse_voice_channel_status_update(self, data: gw.VoiceChannelStatusUpdateEvent) -> None:
+        """Aktualisiert den Status des gecachten Sprachkanals; unbekannte Kanäle bleiben unberührt."""
+        guild = self._get_guild(int(data['guild_id']))
+        channel = guild.get_channel(int(data['id'])) if guild is not None else None
+        if isinstance(channel, VoiceChannel):
+            before = channel.status
+            channel._status = data['status']
+            self.dispatch('voice_channel_status_update', channel, before, channel.status)
+
+    def parse_voice_channel_start_time_update(self, data: gw.VoiceChannelStartTimeUpdateEvent) -> None:
+        """Aktualisiert den Sitzungsbeginn eines gecachten Sprachkanals."""
+        guild = self._get_guild(int(data['guild_id']))
+        channel = guild.get_channel(int(data['id'])) if guild is not None else None
+        if isinstance(channel, VoiceChannel):
+            before = channel.voice_start_time
+            channel._update_voice_start_time(data.get('voice_start_time'))
+            self.dispatch('voice_channel_start_time_update', channel, before, channel.voice_start_time)
 
     def parse_channel_create(self, data):
         factory, ch_type = _channel_factory(data['type'])

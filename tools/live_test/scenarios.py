@@ -153,6 +153,118 @@ async def forward_roundtrip(ctx: Ctx) -> Result:
                   f'Quelle geändert={updated.content == "Lib-Live-Test: Bearbeitet"}')
 
 
+@scenario('primary_guild_readback')
+async def primary_guild_readback(ctx: Ctx) -> Result:
+    """Vergleicht den optionalen REST-Wert mit dem öffentlichen User-Modell."""
+    members = [member for member in ctx.guild.members if not member.bot]
+    members.sort(key=lambda member: member.primary_guild is None or not member.primary_guild.identity_enabled)
+    sample = [ctx.client.user, *members[:3]]
+    present = 0
+    displayed = 0
+    for candidate in sample:
+        raw = await ctx.client.http.get_user(candidate.id)
+        user = discord.User(state=ctx.client._connection, data=raw)
+        value = raw.get('primary_guild')
+        if value is None:
+            assert user.primary_guild is None
+            continue
+        present += 1
+        guild_id = value.get('identity_guild_id')
+        assert user.primary_guild == discord.PrimaryGuild(
+            int(guild_id) if guild_id is not None else None, value.get('identity_enabled'),
+            value.get('tag'), value.get('badge'),
+        )
+        displayed += value.get('identity_enabled') is True
+    return Result('primary_guild_readback', True,
+                  f'User={len(sample)}, Identitätsobjekte={present}, sichtbar={displayed}')
+
+
+@scenario('role_colors_readback')
+async def role_colors_readback(ctx: Ctx) -> Result:
+    """Erstellt und bearbeitet nur eine temporäre Rolle und prüft das Löschen per GET."""
+    enhanced = 'ENHANCED_ROLE_COLORS' in ctx.guild.features
+    original = discord.RoleColors(0x3498DB, 0xD35400 if enhanced else None)
+    reason = 'Discord-Lib: temporärer Rollenfarben-Test'
+    role = await ctx.guild.create_role(name='Lib-Live-Test: Rollenfarbe', colors=original,
+                                       permissions=discord.Permissions.none(), reason=reason)
+    try:
+        assert role.colors == original and role.colour.value == original.primary_color
+        await role.edit(name='Lib-Live-Test: Rollenfarbe umbenannt', reason=reason)
+        reread = next(item for item in await ctx.guild.fetch_roles() if item.id == role.id)
+        assert reread.colors == original, 'Umbenennen hat die Farbe verändert.'
+        await role.edit(colour=discord.Colour(0x2ECC71), reason=reason)
+        reread = next(item for item in await ctx.guild.fetch_roles() if item.id == role.id)
+        assert reread.colors == discord.RoleColors(0x2ECC71), 'Neue Einzelfarbe fehlt.'
+    finally:
+        await role.delete(reason=reason)
+        assert all(item.id != role.id for item in await ctx.guild.fetch_roles()), 'Testrolle noch vorhanden.'
+    return Result('role_colors_readback', True, f'Anlegen, Umbenennen, Setzen und Löschen bestätigt; Verlauf={enhanced}')
+
+
+@scenario('voice_channel_info_readback')
+async def voice_channel_info_readback(ctx: Ctx) -> Result:
+    """Fordert flüchtige Kanalinfos rein lesend an und prüft das Antwortsignal."""
+    waiter = asyncio.ensure_future(ctx.client.wait_for(
+        'channel_info', timeout=8, check=lambda guild_id, _entries: guild_id == ctx.guild.id,
+    ))
+    try:
+        await ctx.guild.request_voice_channel_info()
+        _, entries = await waiter
+        ok = isinstance(entries, list) and all(int(entry['id']) > 0 for entry in entries)
+        return Result('voice_channel_info_readback', ok, f'CHANNEL_INFO: {len(entries)} Einträge.')
+    finally:
+        waiter.cancel()
+        await asyncio.gather(waiter, return_exceptions=True)
+
+
+@scenario('voice_channel_status_roundtrip')
+async def voice_channel_status_roundtrip(ctx: Ctx) -> Result:
+    """Setzt und leert den Status eines temporären Kanals; prüft Push und Opcode 43."""
+    reason = 'Discord-Lib: temporärer Sprachkanalstatus-Test'
+    channel = await ctx.guild.create_voice_channel('Lib-Live-Test: Sprachstatus', reason=reason)
+    wanted = 'Lib-Live-Test: bereit'
+
+    async def set_and_wait(value: str | None) -> str | None:
+        """Setzt den Status und wartet höchstens acht Sekunden auf die bestätigte Änderung."""
+        waiter = asyncio.ensure_future(ctx.client.wait_for(
+            'voice_channel_status_update', timeout=8,
+            check=lambda cached, _before, after: cached.id == channel.id and after == value,
+        ))
+        try:
+            await channel.set_status(value, reason=reason)
+            cached, _before, after = await waiter
+            assert cached.status == value
+            return after
+        finally:
+            waiter.cancel()
+            await asyncio.gather(waiter, return_exceptions=True)
+
+    try:
+        assert await set_and_wait(wanted) == wanted
+        waiter = asyncio.ensure_future(ctx.client.wait_for(
+            'channel_info', timeout=8, check=lambda guild_id, _entries: guild_id == ctx.guild.id,
+        ))
+        try:
+            await ctx.guild.request_voice_channel_info()
+            _, entries = await waiter
+            matching = next((entry for entry in entries if int(entry['id']) == channel.id), None)
+            assert matching is not None and matching.get('status') == wanted, 'Opcode 43 lieferte nicht den Status.'
+        finally:
+            waiter.cancel()
+            await asyncio.gather(waiter, return_exceptions=True)
+            assert await set_and_wait(None) is None
+    finally:
+        await channel.delete(reason=reason)
+        try:
+            await ctx.client.fetch_channel(channel.id)
+        except discord.NotFound:
+            pass
+        else:
+            raise AssertionError('Temporärer Sprachkanal noch vorhanden.')
+    return Result('voice_channel_status_roundtrip', True,
+                  'Status gesetzt und geleert: 2 Gateway-Events; Opcode 43 bestätigt; Kanal gelöscht.')
+
+
 # --- Modals (interactive: a human has to click and submit) -------------------
 
 def _modal_a() -> discord.Modal:

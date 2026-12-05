@@ -58,7 +58,7 @@ if TYPE_CHECKING:
 
 from . import utils
 from .file import UploadFile
-from .role import Role
+from .role import Role, RoleColors, _role_colors_payload
 from .member import Member, VoiceState
 from .emoji import Emoji
 from .errors import InvalidData
@@ -2834,6 +2834,7 @@ class Guild(Hashable):
             permissions: Permissions = MISSING,
             color: Union[Colour, int] = MISSING,
             colour: Union[Colour, int] = MISSING,
+            colors: RoleColors = MISSING,
             hoist: bool = False,
             mentionable: bool = False,
             reason: Optional[str] = None
@@ -2849,6 +2850,7 @@ class Guild(Hashable):
             permissions: Permissions = MISSING,
             color: Union[Colour, int] = MISSING,
             colour: Union[Colour, int] = MISSING,
+            colors: RoleColors = MISSING,
             hoist: bool = False,
             mentionable: bool = False,
             reason: Optional[str] = None
@@ -2864,6 +2866,7 @@ class Guild(Hashable):
             permissions: Permissions = MISSING,
             color: Union[Colour, int] = MISSING,
             colour: Union[Colour, int] = MISSING,
+            colors: RoleColors = MISSING,
             hoist: bool = False,
             mentionable: bool = False,
             reason: Optional[str] = None
@@ -2877,6 +2880,7 @@ class Guild(Hashable):
             permissions: Permissions = MISSING,
             color: Union[Colour, int] = MISSING,
             colour: Union[Colour, int] = MISSING,
+            colors: RoleColors = MISSING,
             hoist: bool = False,
             mentionable: bool = False,
             icon: Optional[bytes] = None,
@@ -2913,6 +2917,8 @@ class Guild(Hashable):
         colour: Union[:class:`Colour`, :class:`int`]
             The colour for the role. Defaults to :meth:`Colour.default`.
             This is aliased to ``color`` as well.
+        colors: :class:`RoleColors`
+            Primärfarbe und optionale Verlaufsfarben; nicht mit ``color`` oder ``colour`` kombinierbar.
         hoist: :class:`bool`
             Indicates if the role should be shown separately in the member list.
             Defaults to ``False``.
@@ -2947,14 +2953,9 @@ class Guild(Hashable):
             fields['name'] = name
         
         if permissions is not MISSING:
-            fields['permissions'] = permissions.value
+            fields['permissions'] = str(permissions.value)
         
-        color = color if color is not MISSING else colour
-        
-        if color is not MISSING:
-            if isinstance(color, Colour):
-                color = color.value
-            fields['color'] = color
+        fields.update(_role_colors_payload(colors, color if color is not MISSING else colour))
         
         if hoist is not MISSING:
             fields['hoist'] = hoist
@@ -3393,6 +3394,16 @@ class Guild(Hashable):
             presences=presences,
             cache=cache
         )
+
+    async def request_voice_channel_info(self) -> None:
+        """Fordert Kanalstatus und Startzeiten an; Antwort: ``on_channel_info``.
+
+        Ohne Gateway-Verbindung wird ClientException ausgelöst.
+        """
+        ws = self._state._get_websocket(self.id)
+        if ws is None:
+            raise ClientException('Keine Gateway-Verbindung für diesen Server.')
+        await ws.request_channel_info(self.id)
 
     async def change_voice_state(
             self,

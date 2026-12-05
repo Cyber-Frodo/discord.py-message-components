@@ -128,6 +128,7 @@ class VoiceChannel(GuildChannel, total=False):
     icon_emoji: Optional[PartialEmoji]
     rtc_region: Optional[str]
     status: Optional[str]
+    voice_start_time: Optional[int]
 
 
 class StageChannel(VoiceChannel, total=False):

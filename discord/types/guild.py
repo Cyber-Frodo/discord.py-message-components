@@ -193,10 +193,17 @@ class RoleTag(TypedDict):
     guild_connection: NotRequired[Literal[None]]
 
 
+class RoleColors(TypedDict):
+    primary_color: int
+    secondary_color: Optional[int]
+    tertiary_color: Optional[int]
+
+
 class Role(TypedDict):
     id: SnowflakeID
     name: str
     color: int
+    colors: NotRequired[RoleColors]
     hoist: bool
     icon: NotRequired[Optional[str]]
     unicode_emoji: NotRequired[Optional[str]]

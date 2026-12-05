@@ -6,7 +6,7 @@ How an event travels is described in [architecture.md](architecture.md#from-the-
 
 ## Gateway events handled
 
-**75** gateway events have a parser.
+**77** gateway events have a parser.
 
 A gateway event without a parser here is **dropped**: `received_message()` only logs `Unknown event X!` at INFO level. That is how a missing API feature looks from the outside.
 
@@ -19,6 +19,7 @@ A gateway event without a parser here is **dropped**: `received_message()` only 
 | `AUTO_MODERATION_RULE_UPDATE` | `parse_auto_moderation_rule_update` | `on_automod_rule_update` |
 | `CHANNEL_CREATE` | `parse_channel_create` | `on_private_channel_create`, `on_guild_channel_create` |
 | `CHANNEL_DELETE` | `parse_channel_delete` | `on_guild_channel_delete`, `on_private_channel_delete` |
+| `CHANNEL_INFO` | `parse_channel_info` | `on_channel_info` |
 | `CHANNEL_PINS_UPDATE` | `parse_channel_pins_update` | `on_guild_channel_pins_update`, `on_private_channel_pins_update` |
 | `CHANNEL_RECIPIENT_ADD` | `parse_channel_recipient_add` | `on_group_join` |
 | `CHANNEL_RECIPIENT_REMOVE` | `parse_channel_recipient_remove` | `on_group_remove` |
@@ -83,6 +84,7 @@ A gateway event without a parser here is **dropped**: `received_message()` only 
 | `TYPING_START` | `parse_typing_start` | `on_typing` |
 | `USER_UPDATE` | `parse_user_update` | -- (cache only) |
 | `VOICE_CHANNEL_EFFECT_SEND` | `parse_voice_channel_effect_send` | `on_voice_channel_effect_send` |
+| `VOICE_CHANNEL_START_TIME_UPDATE` | `parse_voice_channel_start_time_update` | `on_voice_channel_start_time_update` |
 | `VOICE_CHANNEL_STATUS_UPDATE` | `parse_voice_channel_status_update` | `on_voice_channel_status_update` |
 | `VOICE_SERVER_UPDATE` | `parse_voice_server_update` | -- (cache only) |
 | `VOICE_STATE_UPDATE` | `parse_voice_state_update` | `on_voice_state_update` |
@@ -90,7 +92,7 @@ A gateway event without a parser here is **dropped**: `received_message()` only 
 
 ## All dispatched events
 
-**110** distinct `on_*` events.
+**112** distinct `on_*` events.
 
 Every `on_*` event the library can fire, and where it is dispatched. Events dispatched from a variable name (e.g. in `shard.py`) are not listed.
 
@@ -105,6 +107,7 @@ Every `on_*` event the library can fire, and where it is dispatched. Events disp
 | `on_automod_rule_update` | `state` |
 | `on_bulk_message_delete` | `state` |
 | `on_button_click` | `state` |
+| `on_channel_info` | `state` |
 | `on_command` | `ext.commands.bot` |
 | `on_command_completion` | `ext.commands.bot` |
 | `on_command_error` | `ext.commands.bot`, `ext.commands.core` |
@@ -203,13 +206,14 @@ Every `on_*` event the library can fire, and where it is dispatched. Events disp
 | `on_used_branch_deleted` | `auto_updater` |
 | `on_user_update` | `state` |
 | `on_voice_channel_effect_send` | `state` |
+| `on_voice_channel_start_time_update` | `state` |
 | `on_voice_channel_status_update` | `state` |
 | `on_voice_state_update` | `state` |
 | `on_webhooks_update` | `state` |
 
 ## REST routes
 
-**172** routes.
+**173** routes.
 
 Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com/api/v10`, changed by `Client(gateway_version=...)`).
 
@@ -273,6 +277,7 @@ Every `Route(...)` in `HTTPClient`. Base URL: `Route.BASE` (`https://discord.com
 | GET | `/stage-instances/{channel_id}` | `get_stage_instance()` |
 | PATCH | `/stage-instances/{channel_id}` | `edit_stage_instance()` |
 | DELETE | `/stage-instances/{channel_id}` | `delete_stage_instance()` |
+| PUT | `/channels/{channel_id}/voice-status` | `set_voice_channel_status()` |
 | POST | `/channels/{channel_id}/webhooks` | `create_webhook()` |
 | GET | `/channels/{channel_id}/webhooks` | `channel_webhooks()` |
 | GET | `/guilds/{guild_id}/webhooks` | `guild_webhooks()` |

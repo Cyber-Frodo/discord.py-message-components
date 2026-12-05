@@ -546,6 +546,13 @@ RawBulkMessageDeleteEvent
 .. autoclass:: RawBulkMessageDeleteEvent()
     :members:
 
+Server-Identitäten und Rollenfarben
+~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+
+.. autoclass:: PrimaryGuild
+
+.. autoclass:: RoleColors
+
 Umfragen und Weiterleitungen
 ~~~~~~~~~~~~~~~~~~~~~~~~~~~~
 

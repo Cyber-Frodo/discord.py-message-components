@@ -61,6 +61,13 @@ class BaseUser(TypedDict):
     avatar: Optional[str]
 
 
+class PrimaryGuild(TypedDict):
+    identity_guild_id: Optional[SnowflakeID]
+    identity_enabled: Optional[bool]
+    tag: Optional[str]
+    badge: Optional[str]
+
+
 class User(BaseUser, total=False):
     public_flags: NotRequired[int]
     bot: NotRequired[bool]
@@ -69,6 +76,7 @@ class User(BaseUser, total=False):
     avatar_decoration_data: NotRequired[AvatarDecoration]
     banner: NotRequired[Optional[str]]
     accent_color: NotRequired[Optional[int]]
+    primary_guild: NotRequired[Optional[PrimaryGuild]]
 
 
 class ClientUser(User, total=False):

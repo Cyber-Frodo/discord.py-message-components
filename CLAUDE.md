@@ -16,6 +16,7 @@ sie veralten mit jedem Commit.
 | Welches Gateway-Event wird verarbeitet, welche Route gibt es? | `docs/extras/events-and-routes.md` (generiert) |
 | Was hat Discord seit 2025 geändert, was fehlt noch? | `docs/extras/discord-api-changes.md` |
 | Umfragen, Stimmenereignisse und Weiterleitungen | `docs/extras/polls-and-forwards.md` |
+| Server-Tags, Rollenfarben und Sprachkanalstatus | `docs/extras/server-identity-role-colors-voice-status.md` |
 | Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
 Die Fork-Doku ist **englisch** (öffentliches Repo, englische Bibliothek); diese

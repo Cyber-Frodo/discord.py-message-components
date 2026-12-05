@@ -117,6 +117,7 @@ voice support with DAVE.
   extras/components-v2.md
   extras/modals.md
   extras/polls-and-forwards.md
+  extras/server-identity-role-colors-voice-status.md
   extras/soundboard.md
   extras/voice-dave.md
   extras/flags-and-enums.md

@@ -2,7 +2,7 @@
 
 # Module map
 
-All **96 modules** under `discord/`, **66,526 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **96 modules** under `discord/`, **66,667 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -23,7 +23,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`auto_updater`](#discordauto_updater) | 230 | Opt-in update notice (`Client(auto_check_for_updates=True)`, default off): asks upstream's `api.discord4py.dev` for the latest release of the installed branch and prints a `pip install` hint. Knows nothing about this fork's branches -- leave it off. |
 | [`automod`](#discordautomod) | 820 | AutoMod rules, trigger metadata, actions and the action-execution event payload. `AutoModAction.to_dict()` is broken (see CLAUDE.md). |
 | [`backoff`](#discordbackoff) | 86 | Exponential backoff with jitter for gateway reconnect attempts. |
-| [`channel`](#discordchannel) | 4,188 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
+| [`channel`](#discordchannel) | 4,193 | All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`. |
 | [`client`](#discordclient) | 3,409 | The `Client`: login, gateway connection and reconnect loop, event dispatch (`on_*`, `wait_for`), `on_click`/`on_select`/`on_submit` routing by `custom_id`, application-command registry and sync, top-level fetch methods. |
 | [`colour`](#discordcolour) | 269 | `Colour` (alias `Color`) with RGB helpers and Discord's named palette. |
 | [`components`](#discordcomponents) | 2,711 | Message components: buttons, all select menus, modals and text inputs, action rows, and the Components V2 layout classes (`ContainerV2`, `Section`, `TextDisplay`, `MediaGallery`, ...). |
@@ -46,14 +46,14 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`ext.tasks`](#discordexttasks) | 507 | `Loop` and `@tasks.loop`: background loops with interval/time schedule and reconnect handling. `next_iteration` has no setter (see CLAUDE.md). |
 | [`file`](#discordfile) | 173 | `File` (upload with a message) and `UploadFile` (attachment upload helper). |
 | [`flags`](#discordflags) | 1,552 | Bit-flag classes: `Intents`, `MessageFlags`, `ChannelFlags` (incl. `obfuscated`), user/guild-member/application/SKU flags, member cache flags. |
-| [`gateway`](#discordgateway) | 1,214 | WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) that feeds every event into the parsers in `state`, and the voice gateway (v8, DAVE opcodes, binary frames). |
-| [`guild`](#discordguild) | 4,020 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
-| [`http`](#discordhttp) | 2,065 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
+| [`gateway`](#discordgateway) | 1,222 | WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) that feeds every event into the parsers in `state`, and the voice gateway (v8, DAVE opcodes, binary frames). |
+| [`guild`](#discordguild) | 4,031 | `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods. |
+| [`http`](#discordhttp) | 2,060 | `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup. |
 | [`integrations`](#discordintegrations) | 439 | Guild integrations (Twitch/YouTube/bot integrations) and their applications and accounts. |
 | [`interactions`](#discordinteractions) | 1,995 | Incoming interactions: slash-command, component, autocomplete and modal-submit interactions, their data and resolved objects, and the response methods (`respond`, `defer`, `edit`, ...). |
 | [`invite`](#discordinvite) | 471 | `Invite` and the partial guild/channel objects an invite carries. |
 | [`iterators`](#discorditerators) | 1,245 | Async iterators that page through REST results: message history, reactions, audit log, guilds, members, bans, threads, event users, entitlements. |
-| [`member`](#discordmember) | 1,231 | `Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`. |
+| [`member`](#discordmember) | 1,237 | `Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`. |
 | [`mentions`](#discordmentions) | 127 | `AllowedMentions` -- which mentions in a sent message may ping. |
 | [`message`](#discordmessage) | 2,252 | `Message`, `PartialMessage`, attachments, message references/snapshots, interaction metadata and the message-level REST methods (edit, delete, pin, react, reply). |
 | [`mixins`](#discordmixins) | 44 | `EqualityComparable` and `Hashable` -- `==` and `hash()` by snowflake id. |
@@ -76,12 +76,12 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`poll`](#discordpoll) | 177 | Umfrageentwürfe, Antwortmodelle, Ergebnisse und REST-Zugriff auf Stimmen und Umfrageende. |
 | [`raw_models`](#discordraw_models) | 315 | Payload objects for `on_raw_*` events that fire even when the message is not cached. |
 | [`reaction`](#discordreaction) | 231 | `Reaction` on a message: emoji, count, `users()` iterator, remove/clear. |
-| [`role`](#discordrole) | 443 | `Role` and `RoleTags` (bot/integration/premium-subscriber roles). |
+| [`role`](#discordrole) | 467 | `Role` and `RoleTags` (bot/integration/premium-subscriber roles). |
 | [`scheduled_event`](#discordscheduled_event) | 418 | `GuildScheduledEvent`: create/edit/start/end, interested users. |
 | [`shard`](#discordshard) | 544 | `AutoShardedClient`: runs several gateway shards in one process and multiplexes their events. |
 | [`sink`](#discordsink) | 278 | Voice receive: `RawData` splits an RTP packet (CSRC list, header-extension preamble), `Sink` writes decoded audio to files, `Filters` limits what is recorded. |
 | [`soundboard`](#discordsoundboard) | 245 | `SoundboardSound` plus trimming/encoding of uploaded sounds (pydub, imported softly). |
-| [`state`](#discordstate) | 1,756 | `ConnectionState`: the cache (guilds, users, messages, ...) and the `parse_*` handler for every gateway event, which updates the cache and dispatches `on_*` events. |
+| [`state`](#discordstate) | 1,773 | `ConnectionState`: the cache (guilds, users, messages, ...) and the `parse_*` handler for every gateway event, which updates the cache and dispatches `on_*` events. |
 | [`sticker`](#discordsticker) | 371 | Stickers and sticker packs. |
 | [`team`](#discordteam) | 203 | Developer teams that own an application. |
 | [`template`](#discordtemplate) | 244 | Guild templates. |
@@ -89,20 +89,20 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`types.activity`](#discordtypesactivity) | 102 | TypedDicts: presence and activity payloads. |
 | [`types.app_command`](#discordtypesapp_command) | 55 | TypedDicts: application-command permission payloads. |
 | [`types.appinfo`](#discordtypesappinfo) | 104 | TypedDicts: application, team and install-parameter payloads. |
-| [`types.channel`](#discordtypeschannel) | 159 | TypedDicts: channel, thread, forum and stage payloads. |
+| [`types.channel`](#discordtypeschannel) | 160 | TypedDicts: channel, thread, forum and stage payloads. |
 | [`types.emoji`](#discordtypesemoji) | 60 | TypedDicts: emoji payloads. |
-| [`types.gateway`](#discordtypesgateway) | 89 | TypedDicts: gateway payload envelope, READY, voice-gateway payload, voice channel effects. |
-| [`types.guild`](#discordtypesguild) | 369 | TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and soundboard payloads. |
+| [`types.gateway`](#discordtypesgateway) | 112 | TypedDicts: gateway payload envelope, READY, voice-gateway payload, voice channel effects. |
+| [`types.guild`](#discordtypesguild) | 376 | TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and soundboard payloads. |
 | [`types.integration`](#discordtypesintegration) | 100 | TypedDicts: integration payloads. |
 | [`types.interaction`](#discordtypesinteraction) | 164 | TypedDicts: interaction payloads and their data. |
 | [`types.message`](#discordtypesmessage) | 483 | TypedDicts: message, attachment, embed, reaction and all component payloads including Components V2. |
 | [`types.monetization`](#discordtypesmonetization) | 92 | TypedDicts: SKU, entitlement and subscription payloads. |
 | [`types.snowflake`](#discordtypessnowflake) | 47 | TypedDicts: snowflake aliases. |
 | [`types.sticker`](#discordtypessticker) | 81 | TypedDicts: sticker payloads. |
-| [`types.user`](#discordtypesuser) | 123 | TypedDicts: user, member and avatar-decoration payloads. |
+| [`types.user`](#discordtypesuser) | 131 | TypedDicts: user, member and avatar-decoration payloads. |
 | [`types.voice`](#discordtypesvoice) | 36 | TypedDicts: voice region payload. |
 | [`types.webhook`](#discordtypeswebhook) | 68 | TypedDicts: webhook payloads. |
-| [`user`](#discorduser) | 684 | `BaseUser`, `User` and `ClientUser` (the bot itself: edit profile). |
+| [`user`](#discorduser) | 720 | `BaseUser`, `User` and `ClientUser` (the bot itself: edit profile). |
 | [`utils`](#discordutils) | 1,081 | Helpers used everywhere: `get`/`find`, snowflake/time conversion, `styled_timestamp`, `oauth_url`, JSON, deprecation warnings, cached slot properties. |
 | [`voice_client`](#discordvoice_client) | 1,196 | `VoiceClient`: voice connection, UDP socket, transport encryption (`aead_xchacha20_poly1305_rtpsize`), DAVE session, sending (`play`) and receiving (`listen`). |
 | [`webhook`](#discordwebhook) | 1,335 | `Webhook` with async (aiohttp) and sync (requests) adapters, and `WebhookMessage`. |
@@ -290,7 +290,7 @@ Exponential backoff with jitter for gateway reconnect attempts.
 
 ### `discord.channel`
 
-`discord/channel.py` · 4,188 lines
+`discord/channel.py` · 4,193 lines
 
 All channel types: text, thread, voice, stage, category, DM, group DM, forum (with posts and tags), stage instances and `PartialMessageable`.
 
@@ -806,7 +806,7 @@ Functions: `fill_with_flags()`
 
 ### `discord.gateway`
 
-`discord/gateway.py` · 1,214 lines
+`discord/gateway.py` · 1,222 lines
 
 WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) that feeds every event into the parsers in `state`, and the voice gateway (v8, DAVE opcodes, binary frames).
 
@@ -826,7 +826,7 @@ WebSockets: the main gateway (identify, resume, heartbeat, rate limit, zlib) tha
 
 ### `discord.guild`
 
-`discord/guild.py` · 4,020 lines
+`discord/guild.py` · 4,031 lines
 
 `Guild`: members, roles, channels, bans, emojis, stickers, events, AutoMod, onboarding, welcome screen, soundboard and all guild-level REST methods.
 
@@ -843,7 +843,7 @@ Functions: `default_callback()`
 
 ### `discord.http`
 
-`discord/http.py` · 2,065 lines
+`discord/http.py` · 2,060 lines
 
 `HTTPClient` and `Route`: every REST call of the library, per-route rate-limit buckets and the global lock, multipart file upload, gateway URL lookup.
 
@@ -946,7 +946,7 @@ Async iterators that page through REST results: message history, reactions, audi
 
 ### `discord.member`
 
-`discord/member.py` · 1,231 lines
+`discord/member.py` · 1,237 lines
 
 `Member` (a user inside a guild: roles, nick, timeout, permissions) and `VoiceState`.
 
@@ -1334,16 +1334,18 @@ Payload objects for `on_raw_*` events that fire even when the message is not cac
 
 ### `discord.role`
 
-`discord/role.py` · 443 lines
+`discord/role.py` · 467 lines
 
 `Role` and `RoleTags` (bot/integration/premium-subscriber roles).
 
 | Class | Bases | Summary |
 | --- | --- | --- |
+| `RoleColors` | -- | Primäre, sekundäre und tertiäre Rollenfarbe als RGB-Ganzzahlen. |
 | `RoleTags` | -- | Represents tags on a role. |
 | `Role` | `Hashable` | Represents a Discord role in a `Guild`. |
 
 - **Imports:** `asset`, `colour`, `errors`, `mixins`, `permissions`, `utils`
+- **Type only:** `types.guild`
 - **Imported by:** `discord`, `abc`, `application_commands`, `automod`, `channel`, `components`, `guild`, `integrations`, `interactions`, `member`, `message`, `onboarding`, `state`
 
 ### `discord.scheduled_event`
@@ -1409,7 +1411,7 @@ Voice receive: `RawData` splits an RTP packet (CSRC list, header-extension pream
 
 ### `discord.state`
 
-`discord/state.py` · 1,756 lines
+`discord/state.py` · 1,773 lines
 
 `ConnectionState`: the cache (guilds, users, messages, ...) and the `parse_*` handler for every gateway event, which updates the cache and dispatches `on_*` events.
 
@@ -1531,7 +1533,7 @@ TypedDicts: application, team and install-parameter payloads.
 
 ### `discord.types.channel`
 
-`discord/types/channel.py` · 159 lines
+`discord/types/channel.py` · 160 lines
 
 TypedDicts: channel, thread, forum and stage payloads.
 
@@ -1569,7 +1571,7 @@ TypedDicts: emoji payloads.
 
 ### `discord.types.gateway`
 
-`discord/types/gateway.py` · 89 lines
+`discord/types/gateway.py` · 112 lines
 
 TypedDicts: gateway payload envelope, READY, voice-gateway payload, voice channel effects.
 
@@ -1578,6 +1580,10 @@ TypedDicts: gateway payload envelope, READY, voice-gateway payload, voice channe
 | `GatewayPayload` | `TypedDict` | -- |
 | `ReadyEvent` | `TypedDict` | -- |
 | `VoiceGatewayPayload` | `TypedDict` | -- |
+| `ChannelInfo` | `TypedDict` | -- |
+| `ChannelInfoEvent` | `TypedDict` | -- |
+| `VoiceChannelStatusUpdateEvent` | `TypedDict` | -- |
+| `VoiceChannelStartTimeUpdateEvent` | `TypedDict` | -- |
 | `VoiceChannelEffectSendEvent` | `TypedDict` | -- |
 
 - **Imports:** `types.appinfo`, `types.emoji`, `types.guild`, `types.snowflake`, `types.user`
@@ -1585,7 +1591,7 @@ TypedDicts: gateway payload envelope, READY, voice-gateway payload, voice channe
 
 ### `discord.types.guild`
 
-`discord/types/guild.py` · 369 lines
+`discord/types/guild.py` · 376 lines
 
 TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and soundboard payloads.
 
@@ -1594,6 +1600,7 @@ TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and
 | `UnavailableGuild` | `TypedDict` | -- |
 | `PartialGuild` | `TypedDict` | -- |
 | `RoleTag` | `TypedDict` | -- |
+| `RoleColors` | `TypedDict` | -- |
 | `Role` | `TypedDict` | -- |
 | `IncidentsData` | `TypedDict` | -- |
 | `Guild` | `UnavailableGuild` | -- |
@@ -1611,7 +1618,7 @@ TypedDicts: guild, role, welcome screen, widget, onboarding, scheduled event and
 | `SoundboardSound` | `TypedDict` | -- |
 
 - **Imports:** `types.channel`, `types.emoji`, `types.snowflake`, `types.sticker`, `types.user`
-- **Imported by:** `guild`, `http`, `oauth2.client`, `oauth2.http`, `oauth2.models`, `onboarding`, `permissions`, `scheduled_event`, `types.gateway`, `types.interaction`, `types.webhook`
+- **Imported by:** `guild`, `http`, `oauth2.client`, `oauth2.http`, `oauth2.models`, `onboarding`, `permissions`, `role`, `scheduled_event`, `types.gateway`, `types.interaction`, `types.webhook`
 
 ### `discord.types.integration`
 
@@ -1755,7 +1762,7 @@ TypedDicts: sticker payloads.
 
 ### `discord.types.user`
 
-`discord/types/user.py` · 123 lines
+`discord/types/user.py` · 131 lines
 
 TypedDicts: user, member and avatar-decoration payloads.
 
@@ -1763,6 +1770,7 @@ TypedDicts: user, member and avatar-decoration payloads.
 | --- | --- | --- |
 | `AvatarDecoration` | `TypedDict` | -- |
 | `BaseUser` | `TypedDict` | -- |
+| `PrimaryGuild` | `TypedDict` | -- |
 | `User` | `BaseUser` | -- |
 | `ClientUser` | `User` | -- |
 | `WebhookUser` | `TypedDict` | -- |
@@ -1803,12 +1811,13 @@ TypedDicts: webhook payloads.
 
 ### `discord.user`
 
-`discord/user.py` · 684 lines
+`discord/user.py` · 720 lines
 
 `BaseUser`, `User` and `ClientUser` (the bot itself: edit profile).
 
 | Class | Bases | Summary |
 | --- | --- | --- |
+| `PrimaryGuild` | -- | Server-Identität eines Users mit optionaler ID, Sichtbarkeit, Kürzel und Abzeichen-Hash. |
 | `BaseUser` | `_BaseUser` | -- |
 | `ClientUser` | `BaseUser` | Represents your Discord user. |
 | `User` | `BaseUser`, `abc.Messageable` | Represents a Discord user. |

@@ -50,7 +50,7 @@ from typing_extensions import Literal
 
 from . import utils, abc
 from .asset import Asset
-from .user import BaseUser, User, _BaseUser
+from .user import BaseUser, PrimaryGuild, User, _BaseUser
 from .activity import ActivityTypes, create_activity
 from .permissions import Permissions
 from .voice_client import VoiceProtocol, VoiceClient
@@ -309,6 +309,7 @@ class Member(abc.Messageable, _BaseUser):
         create_dm = User.create_dm
         mutual_guilds: List[Guild]
         public_flags: PublicUserFlags
+        primary_guild: Optional[PrimaryGuild]
         banner: Optional[str]
         accent_color: Optional[Colour]
         accent_colour: Optional[Colour]
@@ -459,7 +460,7 @@ class Member(abc.Messageable, _BaseUser):
         if user:
             return self._update_inner_user(user)
 
-    def _update_inner_user(self, user: UserData) -> Tuple[User, User]:
+    def _update_inner_user(self, user: UserData) -> Optional[Tuple[User, User]]:
         u = self._user
         original = (
             u.username,
@@ -467,24 +468,29 @@ class Member(abc.Messageable, _BaseUser):
             u.avatar,
             u.avatar_decoration,
             u.discriminator,
-            u._public_flags
+            u._public_flags,
+            u.primary_guild,
         )
         if len(user) == 1 and 'id' in user:
             # The user wasn't updated, so we can just ignore this
             return
-        # These keys seem to always be available
+        decoration = user.get('avatar_decoration', u.avatar_decoration)
+        if 'avatar_decoration_data' in user:
+            decoration = (user['avatar_decoration_data'] or {}).get('asset')
         modified = (
-            user.get('username'),
-            user.get('global_name'),
-            user.get('avatar'),
-            user.get('avatar_decoration'),
-            user.get('discriminator', '0'),
-            user.get('public_flags', 0)
+            user.get('username', u.username),
+            user.get('global_name', u.global_name),
+            user.get('avatar', u.avatar),
+            decoration,
+            user.get('discriminator', u.discriminator),
+            user.get('public_flags', u._public_flags),
+            PrimaryGuild._from_data(user['primary_guild']) if 'primary_guild' in user else u.primary_guild,
         )
 
         if original != modified:
             to_return = User._copy(self._user)
-            u.username, u.global_name, u.avatar, u.avatar_decoration, u.discriminator, u._public_flags = modified
+            (u.username, u.global_name, u.avatar, u.avatar_decoration, u.discriminator,
+             u._public_flags, u._primary_guild) = modified
             # Signal to dispatch on_user_update
             return to_return, u
 

@@ -25,6 +25,7 @@ DEALINGS IN THE SOFTWARE.
 """
 from __future__ import annotations
 
+from dataclasses import dataclass
 from typing import (
     Any,
     Dict,
@@ -48,6 +49,7 @@ if TYPE_CHECKING:
     from .types.user import (
         User as UserData,
         ClientUser as ClientUserData,
+        PrimaryGuild as PrimaryGuildData,
     )
     import datetime
     from .abc import GuildChannel
@@ -64,6 +66,29 @@ if TYPE_CHECKING:
 MISSING = utils.MISSING
 
 
+@dataclass(frozen=True)
+class PrimaryGuild:
+    """Server-Identität eines Users mit optionaler ID, Sichtbarkeit, Kürzel und Abzeichen-Hash."""
+
+    identity_guild_id: Optional[int]
+    identity_enabled: Optional[bool]
+    tag: Optional[str]
+    badge: Optional[str]
+
+    @classmethod
+    def _from_data(cls, data: Optional[PrimaryGuildData]) -> Optional[PrimaryGuild]:
+        """Liest das nullable Identitätsobjekt; eine ungültige Guild-ID führt zu ValueError."""
+        if data is None:
+            return None
+        return cls(utils._get_as_snowflake(data, 'identity_guild_id'), data.get('identity_enabled'),
+                   data.get('tag'), data.get('badge'))
+
+    def _to_dict(self) -> PrimaryGuildData:
+        """Serialisiert die Felder für intern rekonstruierte Benutzer-Payloads."""
+        return {'identity_guild_id': self.identity_guild_id, 'identity_enabled': self.identity_enabled,
+                'tag': self.tag, 'badge': self.badge}
+
+
 class _BaseUser:
     __slots__ = ()
     id: int
@@ -72,7 +97,7 @@ class _BaseUser:
 class BaseUser(_BaseUser):
     __slots__ = (
         'username', 'id', 'global_name', 'discriminator', 'avatar', 'banner', 'avatar_decoration',
-        'bot', 'system', '_accent_color', '_public_flags', '_state'
+        'bot', 'system', '_accent_color', '_public_flags', '_state', '_primary_guild'
     )
     
     if TYPE_CHECKING:
@@ -118,6 +143,8 @@ class BaseUser(_BaseUser):
         self._public_flags = data.get('public_flags', 0)
         self.bot = data.get('bot', False)
         self.system = data.get('system', False)
+        if 'primary_guild' in data or not hasattr(self, '_primary_guild'):
+            self._primary_guild = PrimaryGuild._from_data(data.get('primary_guild'))
 
     @classmethod
     def _copy(cls: Type[User], user: User) -> User:
@@ -132,6 +159,9 @@ class BaseUser(_BaseUser):
         self.bot = user.bot
         self._state = user._state
         self._public_flags = user._public_flags
+        self._primary_guild = user._primary_guild
+        self.avatar_decoration = user.avatar_decoration
+        self.system = user.system
 
         return self
 
@@ -146,7 +176,13 @@ class BaseUser(_BaseUser):
             'accent_color': self._accent_color,
             'discriminator': self.discriminator,
             'bot': self.bot,
+            'primary_guild': self.primary_guild._to_dict() if self.primary_guild is not None else None,
         }
+
+    @property
+    def primary_guild(self) -> Optional[PrimaryGuild]:
+        """Server-Identität, sofern Discord ein Objekt geliefert hat."""
+        return self._primary_guild
     
     @property
     def name(self) -> str:

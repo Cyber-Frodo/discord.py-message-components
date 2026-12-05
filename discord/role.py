@@ -23,7 +23,10 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING
 FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
 """
-from typing import Optional, Union
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Optional, Union, TYPE_CHECKING
 from typing_extensions import Literal, Annotated
 
 from .asset import Asset
@@ -31,7 +34,42 @@ from .permissions import Permissions
 from .errors import InvalidArgument
 from .colour import Colour
 from .mixins import Hashable
-from .utils import snowflake_time, _get_as_snowflake, _bytes_to_base64_data
+from .utils import MISSING, snowflake_time, _get_as_snowflake, _bytes_to_base64_data
+
+if TYPE_CHECKING:
+    from .types.guild import RoleColors as RoleColorsData
+
+
+@dataclass(frozen=True)
+class RoleColors:
+    """Primäre, sekundäre und tertiäre Rollenfarbe als RGB-Ganzzahlen."""
+
+    primary_color: int = 0
+    secondary_color: Optional[int] = None
+    tertiary_color: Optional[int] = None
+
+    def _to_dict(self) -> RoleColorsData:
+        """Serialisiert RGB-Farben; ungültige Werte oder holografische Kombinationen: InvalidArgument."""
+        values = (self.primary_color, self.secondary_color, self.tertiary_color)
+        if self.primary_color is None or any(
+            type(value) is not int or not 0 <= value <= 0xFFFFFF for value in values if value is not None
+        ):
+            raise InvalidArgument('Rollenfarben müssen RGB-Ganzzahlen von 0 bis 0xFFFFFF sein.')
+        if self.tertiary_color is not None and values != (11127295, 16759788, 16761760):
+            raise InvalidArgument('Die tertiäre Farbe ist nur mit der holografischen Discord-Farbkombination zulässig.')
+        return {'primary_color': self.primary_color, 'secondary_color': self.secondary_color,
+                'tertiary_color': self.tertiary_color}
+
+
+def _role_colors_payload(colors: RoleColors, color: Union[Colour, int]) -> dict:
+    """Baut das optionale colors-Feld aus genau einem Schreibformat; Fehler: InvalidArgument."""
+    if colors is not MISSING:
+        if color is not MISSING or not isinstance(colors, RoleColors):
+            raise InvalidArgument('colors muss RoleColors sein und kann nicht mit color/colour kombiniert werden.')
+        return {'colors': colors._to_dict()}
+    if color is MISSING:
+        return {}
+    return {'colors': RoleColors(primary_color=color.value if isinstance(color, Colour) else color)._to_dict()}
 
 
 class RoleTags:
@@ -144,7 +182,7 @@ class Role(Hashable):
         The role tags associated with this role.
     """
 
-    __slots__ = ('id', 'name', '_permissions', '_colour', 'position', 'managed',
+    __slots__ = ('id', 'name', '_permissions', '_colors', 'position', 'managed',
                  'mentionable', 'hoist', 'guild', 'tags', '_state', 'icon', 'unicode_emoji')
 
     def __init__(self, *, guild, state, data):
@@ -199,7 +237,9 @@ class Role(Hashable):
         self.name: str = data['name']
         self._permissions: int = int(data.get('permissions', 0))
         self.position: int = data.get('position', 0)
-        self._colour: int = data.get('color', 0)
+        colors = data.get('colors') or {}
+        self._colors = RoleColors(colors.get('primary_color', data.get('color', 0)),
+                                  colors.get('secondary_color'), colors.get('tertiary_color'))
         self.hoist: bool = data.get('hoist', False)
         self.managed: bool = data.get('managed', False)
         self.mentionable: bool = data.get('mentionable', False)
@@ -242,13 +282,20 @@ class Role(Hashable):
 
     @property
     def colour(self):
-        """:class:`Colour`: Returns the role colour. An alias exists under ``color``."""
-        return Colour(self._colour)
+        """:class:`Colour`: Die Primärfarbe. Alias: ``color``."""
+        return Colour(self._colors.primary_color)
 
     @property
     def color(self):
         """:class:`Colour`: Returns the role color. An alias exists under ``colour``."""
         return self.colour
+
+    @property
+    def colors(self) -> RoleColors:
+        """Primärfarbe, Verlauf und ggf. holografische Farbe. Alias: ``colours``."""
+        return self._colors
+
+    colours = colors
 
     @property
     def created_at(self):
@@ -323,7 +370,7 @@ class Role(Hashable):
         payload = [{"id": z[0], "position": z[1]} for z in zip(roles, change_range)]
         await http.move_role_position(self.guild.id, payload, reason=reason)
 
-    async def edit(self, *, reason: Optional[str] = None, **fields):
+    async def edit(self, *, reason: Optional[str] = None, colors: RoleColors = MISSING, **fields):
         """|coro|
 
         Edits the role.
@@ -343,7 +390,9 @@ class Role(Hashable):
         permissions: :class:`Permissions`
             The new permissions to change to.
         colour: Union[:class:`Colour`, :class:`int`]
-            The new colour to change to. (aliased to color as well)
+            Setzt eine einfarbige Rolle. Alias: ``color``.
+        colors: :class:`RoleColors`
+            Setzt alle Farben. Ohne Farbargument bleiben die Farben erhalten.
         hoist: :class:`bool`
             Indicates if the role should be shown separately in the member list.
         mentionable: :class:`bool`
@@ -372,50 +421,25 @@ class Role(Hashable):
             role was asked to be moved.
         """
 
+        payload = _role_colors_payload(colors, fields.get('colour', fields.get('color', MISSING)))
+        for key in ('name', 'hoist', 'mentionable'):
+            if key in fields:
+                payload[key] = fields[key]
+        if 'permissions' in fields:
+            payload['permissions'] = str(fields['permissions'].value)
+        if 'icon' in fields:
+            icon_bytes = fields['icon']
+            payload['icon'] = _bytes_to_base64_data(icon_bytes) if icon_bytes is not None else None
+        if 'unicode_emoji' in fields:
+            unicode_emoji = fields['unicode_emoji']
+            payload['unicode_emoji'] = str(unicode_emoji) if unicode_emoji is not None else None
+
         position = fields.get('position')
         if position is not None:
             await self._move(position, reason=reason)
             self.position = position
-
-        try:
-            colour = fields['colour']
-        except KeyError:
-            colour = fields.get('color', self.colour)
-
-        if isinstance(colour, int):
-            colour = Colour(value=colour)
-
-        try:
-            icon_bytes: Optional[bytes] = fields['icon']
-        except KeyError:
-            icon = self.icon
-        else:
-            if icon_bytes is not None:
-                icon = _bytes_to_base64_data(icon_bytes)
-            else:
-                icon = None
-
-        try:
-            unicode_emoji: Optional[str] = fields['unicode_emoji']
-        except KeyError:
-            unicode_emoji = self.unicode_emoji
-        else:
-            if unicode_emoji is not None:
-                unicode_emoji = str(unicode_emoji)
-            else:
-                unicode_emoji = None
-
-        payload = {
-            'name': fields.get('name', self.name),
-            'permissions': str(fields.get('permissions', self.permissions).value),
-            'color': colour.value,
-            'hoist': fields.get('hoist', self.hoist),
-            'icon': icon,
-            'unicode_emoji': unicode_emoji,
-            'mentionable': fields.get('mentionable', self.mentionable),
-        }
-
-
+        if not payload:
+            return
         data = await self._state.http.edit_role(self.guild.id, self.id, reason=reason, **payload)
         self._update(data)
 

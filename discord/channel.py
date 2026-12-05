@@ -1996,11 +1996,26 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
         .. versionadded:: 2.0
     """
 
-    __slots__ = ('last_message_id', '_status')
+    __slots__ = ('last_message_id', '_status', '_voice_start_time')
 
     def __init__(self, *, state: ConnectionState, guild: Guild, data: VoiceChannelData) -> None:
+        self._status: Optional[str] = None
+        self._voice_start_time: Optional[datetime.datetime] = None
         super().__init__(state=state, guild=guild, data=data)
-        self._status: Optional[str] = data.get('status')
+
+    def _update(self, guild: Guild, data: VoiceChannelData) -> None:
+        """Aktualisiert den Kanal und übernimmt mitgelieferte flüchtige Felder."""
+        super()._update(guild, data)
+        if 'status' in data:
+            self._status = data['status']
+        if 'voice_start_time' in data:
+            self._update_voice_start_time(data['voice_start_time'])
+
+    def _update_voice_start_time(self, timestamp: Optional[int]) -> None:
+        """Setzt den UTC-Startzeitpunkt aus Unix-Sekunden bzw. leert ihn bei None."""
+        self._voice_start_time = (
+            datetime.datetime.fromtimestamp(timestamp, datetime.timezone.utc) if timestamp is not None else None
+        )
 
     def __repr__(self) -> str:
         attrs = [
@@ -2028,8 +2043,23 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
 
     @property
     def status(self) -> Optional[str]:
-        """Optional[:class:`str`]: The current channel "status" (0-500 characters) if any."""
+        """Der zuletzt von Discord gelieferte Status; None bedeutet nicht gesetzt oder unbekannt."""
         return self._status
+
+    @property
+    def voice_start_time(self) -> Optional[datetime.datetime]:
+        """Zuletzt gemeldeter Sitzungsbeginn in UTC; None bedeutet unbekannt oder keine Sitzung."""
+        return self._voice_start_time
+
+    async def set_status(self, status: Optional[str], *, reason: Optional[str] = None) -> None:
+        """Setzt bis zu 500 Zeichen oder löscht den Status mit None.
+
+        `reason` ist der Audit-Log-Grund. Ungültige Eingaben lösen InvalidArgument
+        aus; Discord-Fehler werden weitergegeben. Der Cache folgt dem Gateway.
+        """
+        if status is not None and (not isinstance(status, str) or len(status) > 500):
+            raise InvalidArgument('Der Sprachkanal-Status muss Text mit höchstens 500 Zeichen oder None sein.')
+        await self._state.http.set_voice_channel_status(self.id, status, reason=reason)
 
     @utils.copy_doc(abc.GuildChannel.clone)
     async def clone(self, *, name: Optional[str] = None, reason: Optional[str] = None) -> VoiceChannel:
@@ -2101,31 +2131,6 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
         """
 
         await self._edit(options, reason=reason)
-
-    # TODO: Add/remove this when we got a statement from Discord why bots can't set the channel status
-    # async def set_status(self, status: Optional[str], reason: Optional[str] = None) -> None:
-    #     """|coro|
-    #
-    #     Sets the channels status (for example the current conversation topic or game being played).
-    #     This requires being connected to the voice channel.
-    #
-    #     Parameters
-    #     ----------
-    #     status: Optional[:class:`str`]
-    #         The new status of the channel. Pass ``None`` to remove the status.
-    #     reason: Optional[:class:`str`] = None
-    #         The reason for editing this channel. Shows up on the audit log.
-    #
-    #     Raises
-    #     ------
-    #     Forbidden
-    #         You do not have permissions to edit the channel.
-    #     HTTPException
-    #         Editing the channel status failed.
-    #     """
-    #
-    #     await self._state.http.set_voice_channel_status(self.id, status=status, reason=reason)
-
 
 class StageChannel(VocalGuildChannel, abc.Messageable):
     """Represents a Discord guild stage channel.

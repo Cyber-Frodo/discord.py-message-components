@@ -52,7 +52,7 @@ __all__ = (
 
 
 class GatewayPayload(TypedDict):
-    op: Literal[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11]
+    op: Literal[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 43]
     d: Optional[Dict[str, Any]]
     s: Optional[int]
     t: Optional[str]
@@ -75,6 +75,29 @@ class VoiceGatewayPayload(TypedDict):
     d: Optional[Dict[str, Any]]
     s: Optional[int]
     t: Optional[str]
+
+
+class ChannelInfo(TypedDict):
+    id: SnowflakeID
+    status: NotRequired[Optional[str]]
+    voice_start_time: NotRequired[Optional[int]]
+
+
+class ChannelInfoEvent(TypedDict):
+    guild_id: SnowflakeID
+    channels: List[ChannelInfo]
+
+
+class VoiceChannelStatusUpdateEvent(TypedDict):
+    id: SnowflakeID
+    guild_id: SnowflakeID
+    status: Optional[str]
+
+
+class VoiceChannelStartTimeUpdateEvent(TypedDict):
+    id: SnowflakeID
+    guild_id: SnowflakeID
+    voice_start_time: NotRequired[Optional[int]]
 
 
 class VoiceChannelEffectSendEvent(TypedDict):

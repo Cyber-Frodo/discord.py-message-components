@@ -120,3 +120,8 @@ unabhängig. Details: `docs/extras/voice-dave.md`.
 3. **Discord-Neuerung umgesetzt?** Zeile in `docs/extras/discord-api-changes.md`
    nachziehen.
 4. **Ausliefern** nach `/sync-lib` (pushen ohne `-q`, danach gegenprüfen).
+
+REST-Schreibtests müssen bis zum JSON-Body des echten `HTTPClient` reichen:
+Ein Mock oberhalb von `edit_role` übersah, dass dessen Filter `colors`
+verwarf. Discord bestätigte den PATCH trotzdem; erst der GET zeigte,
+dass die Farbe unverändert war.

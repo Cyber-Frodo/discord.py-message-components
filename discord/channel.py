@@ -2007,7 +2007,7 @@ class VoiceChannel(VocalGuildChannel, abc.Messageable):
         """Aktualisiert den Kanal und übernimmt mitgelieferte flüchtige Felder."""
         super()._update(guild, data)
         if 'status' in data:
-            self._status = data['status']
+            self._status = data['status'] or None
         if 'voice_start_time' in data:
             self._update_voice_start_time(data['voice_start_time'])
 

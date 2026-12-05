@@ -52,6 +52,8 @@ await guild.request_voice_channel_info()
 500 Zeichen oder `None` zum Löschen. Discord verlangt
 `set_voice_channel_status` und bei nicht verbundenem Bot zusätzlich
 `manage_channels`. Die Methode ändert den Cache nicht optimistisch.
+Discord hat beim Löschen live einen leeren String gesendet; die Bibliothek
+normalisiert ihn für Cache und Event auf `None`.
 
 - `on_voice_channel_status_update(channel, before, after)` liefert den
   zuletzt empfangenen Status eines gecachten Sprachkanals.
@@ -82,8 +84,14 @@ kurzfristig erstellte Testobjekte und prüft ihre Löschung per API.
 
 **Gemessen am 05.12.2026:** Die User-Stichprobe umfasste vier Antworten
 mit zwei vorhandenen und sichtbaren Identitäten. Opcode 43 lieferte eine
-`CHANNEL_INFO`-Antwort mit 34 Einträgen. Der Startzeit-Parser ist gegen
-die dokumentierte Nutzlast offline geprüft.
+`CHANNEL_INFO`-Antwort mit 34 Einträgen. Die einfarbige Testrolle ließ
+sich anlegen, umbenennen und umfärben; der erneute REST-Abruf bestätigte
+die Farbe. Der Testserver hatte `ENHANCED_ROLE_COLORS` nicht: Verläufe und
+holografische Farben sind daher nur offline geprüft. Der Sprachkanalstatus
+ließ sich setzen und löschen; beide Zustände wurden durch Gateway-Event
+und erneute Anfrage über Opcode 43 bestätigt. Testrolle und Testkanal waren
+nach der Löschung per API nicht mehr vorhanden. Der Startzeit-Parser ist
+gegen die dokumentierte Nutzlast offline geprüft.
 
 Offizielle Spezifikation: [User](https://docs.discord.com/developers/resources/user#user-object-user-primary-guild),
 [Rollenfarben](https://docs.discord.com/developers/topics/permissions#role-object-role-colors-object),

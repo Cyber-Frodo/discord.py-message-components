@@ -228,19 +228,19 @@ async def voice_channel_status_roundtrip(ctx: Ctx) -> Result:
         """Setzt den Status und wartet höchstens acht Sekunden auf die bestätigte Änderung."""
         waiter = asyncio.ensure_future(ctx.client.wait_for(
             'voice_channel_status_update', timeout=8,
-            check=lambda cached, _before, after: cached.id == channel.id and after == value,
+            check=lambda cached, _before, _after: cached.id == channel.id,
         ))
         try:
             await channel.set_status(value, reason=reason)
             cached, _before, after = await waiter
-            assert cached.status == value
+            assert cached.status == after, 'Cache und bestätigter Gateway-Wert weichen ab.'
             return after
         finally:
             waiter.cancel()
             await asyncio.gather(waiter, return_exceptions=True)
 
-    try:
-        assert await set_and_wait(wanted) == wanted
+    async def read_status() -> str | None:
+        """Liest den Status des Testkanals unabhängig über Opcode 43 zurück."""
         waiter = asyncio.ensure_future(ctx.client.wait_for(
             'channel_info', timeout=8, check=lambda guild_id, _entries: guild_id == ctx.guild.id,
         ))
@@ -248,11 +248,18 @@ async def voice_channel_status_roundtrip(ctx: Ctx) -> Result:
             await ctx.guild.request_voice_channel_info()
             _, entries = await waiter
             matching = next((entry for entry in entries if int(entry['id']) == channel.id), None)
-            assert matching is not None and matching.get('status') == wanted, 'Opcode 43 lieferte nicht den Status.'
+            assert matching is not None, 'Opcode 43 lieferte den Testkanal nicht.'
+            return matching.get('status') or None
         finally:
             waiter.cancel()
             await asyncio.gather(waiter, return_exceptions=True)
-            assert await set_and_wait(None) is None
+
+    try:
+        assert await set_and_wait(wanted) == wanted
+        assert await read_status() == wanted, 'Opcode 43 bestätigte den gesetzten Status nicht.'
+        cleared = await set_and_wait(None)
+        assert cleared is None, f'Discord lieferte beim Löschen {cleared!r} statt None.'
+        assert await read_status() is None, 'Opcode 43 meldete nach dem Löschen weiter einen Status.'
     finally:
         await channel.delete(reason=reason)
         try:

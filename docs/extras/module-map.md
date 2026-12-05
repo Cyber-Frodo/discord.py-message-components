@@ -2,7 +2,7 @@
 
 # Module map
 
-All **96 modules** under `discord/`, **66,667 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
+All **96 modules** under `discord/`, **66,668 lines**. How they work together is described in [architecture.md](architecture.md); gateway events and REST routes are listed in [events-and-routes.md](events-and-routes.md).
 
 **Imports** lists internal modules loaded at runtime (including imports inside functions, which the library uses to break cycles). **Type only** are imports under `if TYPE_CHECKING:` -- they never run. **Imported by** is the reverse of both.
 
@@ -81,7 +81,7 @@ Regenerate with `py tools/module_map.py`; `--check` fails when this page is stal
 | [`shard`](#discordshard) | 544 | `AutoShardedClient`: runs several gateway shards in one process and multiplexes their events. |
 | [`sink`](#discordsink) | 278 | Voice receive: `RawData` splits an RTP packet (CSRC list, header-extension preamble), `Sink` writes decoded audio to files, `Filters` limits what is recorded. |
 | [`soundboard`](#discordsoundboard) | 245 | `SoundboardSound` plus trimming/encoding of uploaded sounds (pydub, imported softly). |
-| [`state`](#discordstate) | 1,773 | `ConnectionState`: the cache (guilds, users, messages, ...) and the `parse_*` handler for every gateway event, which updates the cache and dispatches `on_*` events. |
+| [`state`](#discordstate) | 1,774 | `ConnectionState`: the cache (guilds, users, messages, ...) and the `parse_*` handler for every gateway event, which updates the cache and dispatches `on_*` events. |
 | [`sticker`](#discordsticker) | 371 | Stickers and sticker packs. |
 | [`team`](#discordteam) | 203 | Developer teams that own an application. |
 | [`template`](#discordtemplate) | 244 | Guild templates. |
@@ -1411,7 +1411,7 @@ Voice receive: `RawData` splits an RTP packet (CSRC list, header-extension pream
 
 ### `discord.state`
 
-`discord/state.py` · 1,773 lines
+`discord/state.py` · 1,774 lines
 
 `ConnectionState`: the cache (guilds, users, messages, ...) and the `parse_*` handler for every gateway event, which updates the cache and dispatches `on_*` events.
 

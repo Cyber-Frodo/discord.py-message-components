@@ -1051,7 +1051,7 @@ class ConnectionState:
                 channel = guild.get_channel(int(entry['id']))
                 if isinstance(channel, VoiceChannel):
                     if 'status' in entry:
-                        channel._status = entry['status']
+                        channel._status = entry['status'] or None
                     if 'voice_start_time' in entry:
                         channel._update_voice_start_time(entry['voice_start_time'])
         self.dispatch('channel_info', guild_id, entries)
@@ -1062,7 +1062,8 @@ class ConnectionState:
         channel = guild.get_channel(int(data['id'])) if guild is not None else None
         if isinstance(channel, VoiceChannel):
             before = channel.status
-            channel._status = data['status']
+            # Discord meldet nach PUT mit null einen leeren String.
+            channel._status = data['status'] or None
             self.dispatch('voice_channel_status_update', channel, before, channel.status)
 
     def parse_voice_channel_start_time_update(self, data: gw.VoiceChannelStartTimeUpdateEvent) -> None:

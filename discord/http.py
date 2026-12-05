@@ -1678,7 +1678,7 @@ class HTTPClient:
 
     def edit_role(self, guild_id, role_id, *, reason=None, **fields):
         r = Route('PATCH', '/guilds/{guild_id}/roles/{role_id}', guild_id=guild_id, role_id=role_id)
-        valid_keys = ('name', 'permissions', 'color', 'hoist', 'mentionable', 'icon')
+        valid_keys = ('name', 'permissions', 'color', 'colors', 'hoist', 'mentionable', 'icon', 'unicode_emoji')
         payload = {
             k: v for k, v in fields.items() if k in valid_keys
         }

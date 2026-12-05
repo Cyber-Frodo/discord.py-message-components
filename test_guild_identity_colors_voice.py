@@ -63,18 +63,22 @@ class RoleColorsTests(unittest.IsolatedAsyncioTestCase):
         colors = discord.RoleColors(0x102030, 0x405060)
         role_payload = {**ROLE, 'colors': {'primary_color': 0x102030, 'secondary_color': 0x405060,
                                           'tertiary_color': None, 'future_field': 1}}
-        api = SimpleNamespace(create_role=AsyncMock(return_value=role_payload),
-                              edit_role=AsyncMock(return_value={**role_payload, 'name': 'Neu'}))
+        api = SimpleNamespace(request=AsyncMock(return_value=role_payload))
+        api.create_role = HTTPClient.create_role.__get__(api)
+        api.edit_role = HTTPClient.edit_role.__get__(api)
         guild = SimpleNamespace(id=GUILD_ID, _state=SimpleNamespace(http=api), _add_role=Mock())
         role = await discord.Guild.create_role(guild, colors=colors)
         self.assertEqual(role.colors, colors)
         self.assertEqual(role.color.value, 0x102030)
-        self.assertTrue('colors' in api.create_role.call_args.kwargs['fields'])
-        self.assertTrue('color' not in api.create_role.call_args.kwargs['fields'])
+        self.assertEqual(api.request.call_args.args[0].method, 'POST')
+        self.assertIn('colors', api.request.call_args.kwargs['json'])
+        self.assertNotIn('color', api.request.call_args.kwargs['json'])
         await role.edit(name='Neu')
-        api.edit_role.assert_awaited_once_with(GUILD_ID, 300, reason=None, name='Neu')
-        await role.edit(colour=discord.Colour(0x123456))
-        self.assertEqual(api.edit_role.call_args.kwargs['colors'],
+        self.assertEqual(api.request.call_args.args[0].method, 'PATCH')
+        self.assertEqual(api.request.call_args.kwargs['json'], {'name': 'Neu'})
+        await role.edit(colour=discord.Colour(0x123456), unicode_emoji=None)
+        self.assertIsNone(api.request.call_args.kwargs['json']['unicode_emoji'])
+        self.assertEqual(api.request.call_args.kwargs['json']['colors'],
                          {'primary_color': 0x123456, 'secondary_color': None, 'tertiary_color': None})
 
     async def test_payload_validation_and_legacy_response(self) -> None:
@@ -141,6 +145,11 @@ class VoiceChannelInfoTests(unittest.IsolatedAsyncioTestCase):
         channel_info({'guild_id': '200', 'channels': [{'id': '400'}, {'id': '999', 'status': 'ignoriert'}]})
         self.assertEqual(self.channel.status, 'Bereit')
         self.assertEqual(self.channel.voice_start_time, expected)
+        status({**base, 'status': ''})
+        self.state.dispatch.assert_called_with('voice_channel_status_update', self.channel, 'Bereit', None)
+        status({**base, 'status': 'Bereit'})
+        channel_info({'guild_id': '200', 'channels': [{'id': '400', 'status': ''}]})
+        self.assertIsNone(self.channel.status)
         entries = [{'id': '400', 'status': None, 'voice_start_time': None}]
         channel_info({'guild_id': '200', 'channels': entries})
         self.state.dispatch.assert_called_with('channel_info', GUILD_ID, entries)

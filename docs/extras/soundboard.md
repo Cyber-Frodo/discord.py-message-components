@@ -8,9 +8,10 @@ from the code and have **never been measured against Discord**.
 
 | File | Size |
 | --- | --- |
-| `discord/soundboard.py` | **213 lines, entirely new** |
+| `discord/soundboard.py` | **245 lines, entirely new** |
 | `discord/guild.py` | 6 methods (+246 lines including docstrings) |
 | `discord/http.py` | 6 routes |
+| `discord/state.py` | 5 gateway parsers (see *Gateway events*) |
 
 ## `SoundboardSound`
 
@@ -63,21 +64,44 @@ _auto_trim(input_path, max_duration_sec=5, max_size_bytes=512 * 1024)
 > without opting in should see Discord's error rather than quietly receive a
 > truncated sound.
 
-> **`pydub` is a hard dependency — in an unexpected place.**
-> `soundboard.py` imports `pydub` at **module level**, and `guild.py` imports
-> `soundboard`. That makes **`import discord`** depend on `pydub`, even
-> though it has nothing to do with soundboards.
+> **`pydub` is optional since 2026-08-25** (commit `b2c35dc`).
+> Until then `soundboard.py` imported it at module level, so `import discord`
+> failed without it -- in places that have nothing to do with sound. Now it is
+> imported softly, like PyNaCl in `voice_client.py`; only `_auto_trim()` and
+> `_encode_sound()` raise a readable `RuntimeError` when it is missing.
 >
-> Hit on 2026-08-22: a test script for voice encryption failed with
-> `ModuleNotFoundError: No module named 'pydub'` — in a place entirely
-> unrelated to sound.
+> `pydub` shells out to **ffmpeg** for every format except raw WAV. Without
+> ffmpeg on `PATH`, uploads fail at runtime, not at import time.
+
+## Gateway events
+
+Needs the `GUILD_EXPRESSIONS` intent (bit 3) -- in this library `Intents.emojis`; there is no `emojis_and_stickers` alias.
+
+| Event | Arguments | Gateway event |
+| --- | --- | --- |
+| `on_soundboard_create` | `sound, guild` | `GUILD_SOUNDBOARD_SOUND_CREATE` |
+| `on_soundboard_update` | `sound, guild` | `GUILD_SOUNDBOARD_SOUND_UPDATE` |
+| `on_soundboard_delete` | `sound_id` (`str`), `guild` | `GUILD_SOUNDBOARD_SOUND_DELETE` |
+| `on_soundboard_sounds_update` | `sounds` (**list**), `guild` | `GUILD_SOUNDBOARD_SOUNDS_UPDATE` -- several sounds at once, e.g. when a boost level drops |
+| `on_soundboard_sounds` | `sounds` (**list**), `guild` | `SOUNDBOARD_SOUNDS` -- the answer to `await client.ws.request_soundboard_sounds([guild_id, ...])` (gateway opcode 31) |
+
+All five are dropped silently (DEBUG log) when the guild is not cached.
+
+> **Fixed 2026-12-05 -- this could stop the whole client.**
+> `GUILD_SOUNDBOARD_SOUNDS_UPDATE` carries `{guild_id, soundboard_sounds: [...]}`.
+> The parser built **one** `SoundboardSound` from that wrapper, which raised
+> `KeyError('name')` inside the gateway parser. `Client.connect()` does not
+> catch `KeyError`, so the client stopped. Reproduced against the old code
+> before the fix. Since then the event delivers a **list**, and
+> `SOUNDBOARD_SOUNDS` (before: commented out, so the answer to opcode 31 was
+> dropped as "Unknown event") is handled the same way.
 >
-> **On top of that:** `pydub` shells out to **ffmpeg**. Without ffmpeg on
-> `PATH`, `auto_trim` fails at runtime, not at import time.
+> Second fix in the same place: `SoundboardSound` reads `guild.id` in its
+> constructor, but create/update built it **before** the unknown-guild check.
 >
-> **The clean fix** is to move the import inside `_auto_trim`, so only
-> callers that need it pay for it. That is a two-line change and is recorded
-> here as a proposal, not as done.
+> Tested offline with payloads in Discord's documented shape (3 of 3 events,
+> 2 unknown guilds discarded). **Not yet seen live** -- Discord sends
+> `GUILD_SOUNDBOARD_SOUNDS_UPDATE` rarely.
 
 ## Example
 

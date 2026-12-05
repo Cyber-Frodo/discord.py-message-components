@@ -1,163 +1,119 @@
 # discord.py-message-components — Arbeitskontext
 
-Lokale Arbeitskopie des Forks, auf dem **ELYX** läuft. Diese Datei ist der
-Einstieg für eine neue Sitzung: was hier liegt, wie es sich zur installierten
-Fassung verhält, und die Fallen, die in ELYX schon Zeit gekostet haben.
+Eigener Fork von `mccoderpy/discord.py-message-components`, auf dem **ELYX** und
+der **CoC-Bot** laufen. Diese Datei ist der Einstieg für eine neue Sitzung.
 
-**Stand:** 25.08.2026 · 95 Python-Dateien · **65 584 Zeilen** *(am 16.08. waren es 64 538; die DAVE-Arbeit vom 22./23.08. hat 1 046 Zeilen gebracht)*
+**Stand:** 05.12.2026 · 95 Module unter `discord/` · Zahlen und Struktur stehen
+**generiert** in `docs/extras/module-map.md` — hier keine Zeilenzahlen pflegen,
+sie veralten mit jedem Commit.
 
-> [!warning] Das hier ist **kein** eigenständiges Projekt, sondern eine Kopie
-> Es gibt **kein Git-Repo** in diesem Ordner und keine `setup.py`. Es ist der
-> ausgepackte Paketinhalt — derselbe Baum, der sonst unter `site-packages/discord`
-> liegt. Wer hier etwas ändert, ändert **nichts** an dem, was Python lädt.
->
-> Der Bot importiert die **installierte** Fassung, nicht diese.
+## Wo was steht
 
----
-
-## Verhältnis zur installierten Fassung — sie sind NICHT gleich
-
-Am 16.08.2026 Datei für Datei per MD5 verglichen:
-
-| | |
+| Frage | Seite |
 | --- | --- |
-| installiert (Haupt-PC) | `2.0a737+ga537cbb` |
-| Dateien **gleich** | **81** |
-| Dateien **abweichend** | **13** |
-| nur in dieser Kopie | 1 |
+| Wie hängen die Module zusammen? Start, Gateway → `on_*`, `custom_id`, REST, Voice | `docs/extras/architecture.md` |
+| Was steckt in Modul X, wer importiert es? | `docs/extras/module-map.md` (generiert) |
+| Welches Gateway-Event wird verarbeitet, welche Route gibt es? | `docs/extras/events-and-routes.md` (generiert) |
+| Was hat Discord seit 2025 geändert, was fehlt noch? | `docs/extras/discord-api-changes.md` |
+| Eigene Erweiterungen | `docs/extras/README.md` und die vier Fachseiten |
 
-Abweichend sind: `__init__.py`, `application_commands.py`, `client.py`,
-`components.py`, `enums.py`, `flags.py`, `gateway.py`, `guild.py`, `http.py`,
-`message.py` und drei weitere.
+Die Fork-Doku ist **englisch** (öffentliches Repo, englische Bibliothek); diese
+Datei bleibt deutsch.
 
-`gateway.py` hat hier **985 Zeilen**, installiert **970**. Welche der beiden
-neuer ist, wurde **nicht** geklärt — beide tragen `__version__ = '2.0a'`, und
-die Datei nennt keine Commit-Kennung.
+## Dieser Ordner ist ein Git-Klon — aber nicht das, was Python lädt
 
-> [!danger] Daraus folgt die wichtigste Regel für diesen Ordner
-> **Bevor du hier etwas liest und daraus schließt, wie sich der Bot verhält:
-> prüfe, ob die Stelle in der installierten Fassung genauso aussieht.**
->
-> ```bash
-> # Git Bash, aus einem BELIEBIGEN anderen Verzeichnis (siehe types/-Falle)
-> py -c "import discord, pathlib; print(pathlib.Path(discord.__file__).parent)"
-> diff <path-hier>/gateway.py <installierter-pfad>/gateway.py
-> ```
->
-> 13 von 95 Dateien weichen ab. Die Wahrscheinlichkeit, ausgerechnet eine
-> davon zu erwischen, ist nicht klein — `gateway.py`, `client.py` und
-> `http.py` sind genau die, in denen man beim Debuggen nachsieht.
+- Remote `origin` = `github.com/Cyber-Frodo/discord.py-message-components`,
+  Arbeitszweig und Standard-Branch **`developer-new-features`**.
+  `dave-support` ist vollständig darin aufgegangen (0 eigene Commits, 05.12.2026).
+- `upstream` = mccoderpy, letzter Commit **23.04.2025** — von dort kommt nichts mehr.
+- **Geladen wird aus `site-packages`.** Eine Änderung hier wirkt erst nach:
 
----
+  ```bash
+  py -m pip install -U "git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
+  ```
 
-## ⚠ In diesem Ordner lässt sich kein Python starten
+  ⚠ **Nie** den Installationsbefehl von mccoderpy benutzen — er ersetzt den
+  Fork durch die Ursprungsfassung, und `ContainerV2` fehlt danach (der CoC-Bot
+  stirbt erst zur Laufzeit).
+- **Pi:** beide Bots laufen als root mit dem **globalen** `/usr/bin/python3.11`,
+  kein venv. Eine Installation trifft immer **beide**. Vorher Tar-Sicherung,
+  dann Haupt-PC zuerst.
 
-```
-ImportError: cannot import name 'MappingProxyType' from 'types'
-```
+Welche Fassung wo liegt, prüft `/sync-lib` (Schritt 2).
 
-Der Ordner enthält ein Verzeichnis **`types/`** (17 Dateien, 2 078 Zeilen mit
-den TypedDicts der Discord-API). Startet man Python *innerhalb* dieses
-Ordners, steht `''` am Anfang von `sys.path` — und `types/` verschattet damit
-Pythons **Standardmodul** `types`. Der Fehler kommt aus `enum.py`, also lange
-bevor irgendetwas von Discord geladen wird.
+## Die Fallen — mit Fundstelle
 
-**Immer aus einem anderen Verzeichnis arbeiten** und den Pfad übergeben:
+### Nie Python **in `discord/`** starten
 
-```bash
-cd ~/Desktop            # irgendwo anders hin
-py -c "import pathlib; p = pathlib.Path('Alle Projekte/discord/discord.py-message-compo'); ..."
-```
+`discord/types/` verschattet dann Pythons Standardmodul `types`
+(`ImportError: cannot import name 'MappingProxyType'`). Aus dem Wurzelordner
+des Repos oder von außen arbeiten. Testen gegen den Klon statt gegen die
+installierte Fassung: `sys.path.insert(0, '<Pfad zum Klon>')` aus einem anderen
+Verzeichnis.
 
----
+### Eine Ausnahme in einem Gateway-Parser beendet den ganzen Client
 
-## Aufbau
-
-| Teil | Umfang | Inhalt |
-| --- | --- | --- |
-| Hauptmodule | 68 Dateien | `channel.py` (4 182), `guild.py` (4 018), `client.py` (3 400), `application_commands.py` (2 492), `message.py` (2 155) … |
-| `ext/` | 12 Dateien, 9 458 Zeilen | `commands` (Cogs, Checks), `tasks` (Schleifen) |
-| `oauth2/` | 8 Dateien, 4 104 Zeilen | OAuth2-Client — von ELYX **nicht** benutzt |
-| `types/` | 17 Dateien, 2 078 Zeilen | TypedDicts der API-Nutzlasten (siehe Falle oben) |
-| `bin/` | 2 DLLs | `libopus-0.x64.dll` und `-x86.dll` — **nur Windows**. Auf dem Pi kommt libopus aus dem System. |
-
----
-
-## Die Fallen — alle am 16.08.2026 im Quelltext dieser Kopie verortet
-
-Diese Punkte stehen auch in der ELYX-`CLAUDE.md`; hier stehen die **Fundstellen**.
+`gateway.DiscordWebSocket.received_message` ruft `parse_*` ohne `try` auf, und
+`Client.connect` fängt nur Verbindungsfehler. Ein `KeyError` in einem Parser
+beendet `client.run()`. **Neue Parser deshalb gegen die dokumentierte
+Nutzlast testen**, bevor sie installiert werden. Genau so ist es beim
+Soundboard passiert (behoben 05.12.2026, `docs/extras/soundboard.md`).
 
 ### `Loop.next_iteration` ist eine Property ohne Setter
 
-`ext/tasks/__init__.py:152` — **0 Treffer** für `next_iteration.setter`.
-
-Eine Zuweisung wirft `AttributeError` *vor* dem `try` in `Loop._loop()`. Der
-Task endet, die Schleife tickt nie, und es steht **nichts** im Log. Im
-CoC-Projekt sind daran alle vier Schleifen gestorben.
+`ext/tasks/__init__.py`, 0 Treffer für `next_iteration.setter`. Eine Zuweisung
+wirft `AttributeError` *vor* dem `try` in `Loop._loop()` — der Task endet, und
+nichts steht im Log. Im CoC-Projekt sind daran alle vier Schleifen gestorben.
 
 ### `Asset` hat kein `.url`
 
-`asset.py:69` definiert die Klasse, ein `def url` gibt es darin **nicht**.
-`asset.url` ist discord.py-2.x-Syntax. Richtig ist `str(asset)`.
+`asset.py`, Klasse `Asset` ohne `def url`. Richtig ist `str(asset)`.
 
-### Knöpfe über `custom_id`, nicht über `View`
+### Knöpfe über `custom_id` — und `re.match` verankert nur vorn
 
-`ext/commands/cog.py:369` (`on_click`) und `:432` (`on_select`). Das ist die
-eigentliche Besonderheit dieses Forks gegenüber discord.py — deshalb wird er
-überhaupt benutzt.
-
-Die Muster werden mit `re.match` geprüft; ein unverankertes `ticket` fängt
-deshalb auch `ticket_loeschen`. Immer `^…$` schreiben.
+`Client.on_click` / `Cog.on_click` kompilieren die `custom_id` zu einem Regex.
+`ticket` fängt auch `ticket_loeschen`. Immer `^…$`. Ablauf in
+`architecture.md`, Abschnitt „custom_id routing“.
 
 ### `AutoModAction.to_dict()` ist kaputt
 
-`automod.py:171–173`:
-
-```python
-def to_dict(self) -> Dict[str, Any]:
-    return {
-        'type': int(self.type)      # <- self.type ist _EnumValue_… ohne __int__
-```
-
-`int()` auf einem `_EnumValue_AutoModActionType` wirft `TypeError`. Die Klasse
-kann ihr eigenes Objekt nicht serialisieren — **jeder** Aufruf von
-`guild.create_automod_rule()` stirbt. ELYX umgeht das über `bot.http`
-(rohes Dict) statt über die Bibliotheksmethode.
-
-⚠ Der **Konstruktor läuft durch**; der Fehler kommt erst beim Serialisieren.
-Wer nur „Objekt lässt sich bauen" prüft, hält den Weg für gangbar.
+`automod.py`: `'type': int(self.type)` — `int()` auf dem Enum-Wert wirft
+`TypeError`. Der **Konstruktor läuft durch**, der Fehler kommt erst beim
+Serialisieren; jedes `guild.create_automod_rule()` stirbt. ELYX umgeht das über
+`bot.http.edit_automod_rule` mit rohem Dict.
 
 ### Kein globaler Check für Slash-Befehle
 
-`bot.add_check()` gilt nur für **Präfix**-Befehle. Ausgewertet wird
-`__commands_checks__` **auf der Befehlsfunktion** — siehe
-`application_commands.py`, `can_run()`. ELYX hängt darüber die
-Dashboard-Schalter an alle Befehle.
+`bot.add_check()` gilt nur für **Präfix**-Befehle. Slash-Befehle werten
+`__commands_checks__` auf der Befehlsfunktion aus (`application_commands.py`,
+`can_run()`). ELYX hängt darüber die Dashboard-Schalter an alle Befehle.
 
-### Voice-Gateway v4 — Musik ist damit unmöglich
+### Slash-Befehle werden nur mit `sync_commands=True` registriert
 
-`gateway.py:836`:
+`Client(sync_commands=True)`, Standard `False`. Der Abgleich läuft **vor**
+`on_ready` (`state.ConnectionState._delay_ready`).
 
-```python
-gateway = 'wss://' + client.endpoint + '/?v=4'
-```
+### `Seperator` mit e
 
-**Discord erzwingt seit dem 01.03.2026 das DAVE-Protokoll** (Ende-zu-Ende-
-Verschlüsselung) für alle Sprachverbindungen außer in **Stage-Kanälen**.
-DAVE gibt es ab Voice-Gateway **v8**. Mit `v=4` antwortet Discord mit
-Close-Code **4006**; am 16.08.2026 im ELYX-Log fünfmal gemessen.
+Tippfehler aus dem Fork, bleibt absichtlich — `discord.Separator` gibt es nicht.
 
-Ausführlich in [README.md](README.md), Abschnitt „Kann man DAVE nachrüsten?".
+### Voice
 
----
+`discord/bin/` enthält nur `libopus-0.x64.dll` und `-x86.dll` — **nur Windows**.
+Auf dem Pi kommt libopus aus dem System (`opus.load_opus`).
+
+Voice-Gateway **v8** mit DAVE ist eingebaut (`voice_client.py`, `gateway.py`),
+aber **nie gegen einen echten Sprachkanal gelaufen**, und `davey` ist auf PC und
+Pi **nicht installiert** (05.12.2026). ELYX spielt über Lavalink und ist davon
+unabhängig. Details: `docs/extras/voice-dave.md`.
 
 ## Wenn du hier etwas änderst
 
-1. **Es wirkt nicht.** Der Bot lädt die installierte Fassung. Wer eine
-   Änderung testen will, muss sie nach `site-packages/discord/` kopieren —
-   und weiß dann, dass ein `pip install` sie wieder überschreibt.
-2. **Erst diffen, dann schließen.** 13 von 95 Dateien weichen ab.
-3. **Nie Python in diesem Ordner starten** — `types/` verschattet das
-   Standardmodul.
-4. **Diese Datei und `README.md` sind von Hand geschrieben.** Sie gehören
-   nicht zum Paket und werden von einem `pip install` gelöscht.
+1. **Code ändern → `py tools/module_map.py`** — sonst schlägt `--check` fehl und
+   die Modulkarte ist veraltet. Neues Modul? Eine Zeile in `PURPOSE` im Skript.
+2. **Prüfen:** `py -m py_compile $(git ls-files 'discord/*.py')`, dann ein
+   Offline-Test gegen die dokumentierte Nutzlast, dann ein Live-Test auf einem
+   Test-Server. „Gebaut“ und „belegt“ auf der Fachseite getrennt festhalten.
+3. **Discord-Neuerung umgesetzt?** Zeile in `docs/extras/discord-api-changes.md`
+   nachziehen.
+4. **Ausliefern** nach `/sync-lib` (pushen ohne `-q`, danach gegenprüfen).

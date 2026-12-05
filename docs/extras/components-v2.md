@@ -117,6 +117,22 @@ return discord.ContainerV2(
 `-#` at the start of a line is Discord's small text — allowed inside
 `TextDisplay`.
 
+## `ActionRow.add_components()` -- broken until 2026-12-05
+
+Not a V2 class, but the same file. The method was documented as
+`add_components(*components)` and implemented as
+`self.components.extend(*components)` -- since upstream commit `26f09cb`
+(2022-05-14):
+
+| Call | Before | Since 2026-12-05 |
+| --- | --- | --- |
+| `row.add_components(b1)` | `TypeError: 'Button' object is not iterable` | adds 1 |
+| `row.add_components(b1, b2)` | `TypeError: list.extend() takes exactly one argument` | adds 2 |
+| `row.add_components([b1, b2])` | adds 2 (the only form that worked) | adds 2 -- kept for compatibility |
+
+Measured before and after against the code. No bot used the method, which
+is why nobody noticed for three and a half years.
+
 ## Still open
 
 - **No test script.** Whether a V2 message actually arrives as built is so

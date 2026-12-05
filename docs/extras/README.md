@@ -1,28 +1,56 @@
-# Fork extras — what this fork adds
+# Fork extras — what this fork adds, and how the library fits together
 
-This folder documents **only the additions** made in this fork on top of
-`mccoderpy/discord.py-message-components`. Everything else is covered by the
-upstream Sphinx documentation one level up.
+This folder documents **this fork** of
+`mccoderpy/discord.py-message-components`: its additions, and — since
+2026-12-05 — the whole library's structure. The upstream Sphinx pages one
+level up cover the public API class by class.
 
 **Why a separate folder:** upstream docs get overwritten whenever the fork is
 synced with its origin. What lives here survives that.
 
+## The pages
+
+| Page | What | Written by |
+| --- | --- | --- |
+| [architecture.md](architecture.md) | How the modules work together: startup, gateway → `on_*`, interactions and `custom_id` routing, REST and rate limits, voice | hand |
+| [module-map.md](module-map.md) | All 95 modules: purpose, size, classes, functions, imports and importers | **generated** |
+| [events-and-routes.md](events-and-routes.md) | Every gateway event the library handles and what it dispatches; every REST route | **generated** |
+| [discord-api-changes.md](discord-api-changes.md) | Discord API changes since the fork point and what is still missing | hand |
+| [components-v2.md](components-v2.md) | Components V2 | hand |
+| [soundboard.md](soundboard.md) | Soundboard sounds, methods and events | hand |
+| [voice-dave.md](voice-dave.md) | Voice after Discord's encryption changes (DAVE) | hand |
+| [flags-and-enums.md](flags-and-enums.md) | New flags, enums, application emojis | hand |
+
+The two generated pages come from `tools/module_map.py` (AST only, imports
+nothing). After changing code:
+
+```bash
+py tools/module_map.py            # rewrite
+py tools/module_map.py --check    # exit 1 if stale or a module has no purpose
+```
+
+A new module without a one-line purpose in the script fails `--check` — on
+purpose, so the map cannot silently fall behind.
+
 ## Divergence point and size
 
-Measured 2026-08-22 with `git merge-base`:
+Measured 2026-12-05 with `git merge-base` (code only, `discord/`):
 
 | | |
 | --- | --- |
 | Forked from | `upstream/developer`, commit `847d53f` (**2025-04-23**) |
-| Own commits since | **39** |
-| Size | **1,660 lines across 23 files** |
+| Upstream since then | **0 commits** — upstream is inactive |
+| Own commits | **59** (before the 2026-12-05 work) |
+| Own changes in `discord/` | **19 files, +2,106 / −119 lines** |
 
-Re-measure when these numbers go stale:
+Earlier figures on this page (39 commits / 1,660 lines on 2026-08-22) could
+not be reproduced with any counting method; do not compare against them.
 
 ```bash
-git remote add upstream https://github.com/mccoderpy/discord.py-message-components.git
 git fetch upstream
-git diff $(git merge-base HEAD upstream/developer)..HEAD --stat
+B=$(git merge-base HEAD upstream/developer)
+git rev-list --count $B..HEAD
+git diff --stat $B -- discord | tail -1
 ```
 
 ## The four areas
@@ -30,37 +58,38 @@ git diff $(git merge-base HEAD upstream/developer)..HEAD --stat
 | Area | What | Docs |
 | --- | --- | --- |
 | **Components V2** | 10 new component classes for fully component-driven messages | [components-v2.md](components-v2.md) |
-| **Soundboard** | `SoundboardSound` plus six guild methods and six HTTP routes | [soundboard.md](soundboard.md) |
+| **Soundboard** | `SoundboardSound`, six guild methods, six HTTP routes, five gateway events | [soundboard.md](soundboard.md) |
 | **Voice with DAVE** | Voice send and receive after Discord's encryption changes | [voice-dave.md](voice-dave.md) |
-| **Flags and enums** | `is_component_v2`, `has_snapshot`, new message types | [flags-and-enums.md](flags-and-enums.md) |
+| **Flags and enums** | `is_component_v2`, `has_snapshot`, new message types, application emojis | [flags-and-enums.md](flags-and-enums.md) |
 
 ## Where these are actually used
-
-Not hypothetical — two of them run in production bots:
 
 | Addition | Used in |
 | --- | --- |
 | Components V2 | **CoC bot**: `Clash_King_API.py`, `ignore_ui.py`, `Tickets.py`, `ignore_news.py` |
 | Voice / DAVE | nowhere yet — the ELYX bot routes its music through **Lavalink** and never calls `channel.connect()` |
-| Soundboard | nowhere yet |
+| Soundboard | nowhere yet (only commented-out calls in an ELYX test cog) |
 
 > **The repository is not what Python imports.**
 > Installation happens through `pip`, and imports resolve from
-> `site-packages`. Editing a cloned checkout changes nothing until it is
+> `site-packages`. Editing this checkout changes nothing until it is
 > installed:
 >
 > ```bash
-> py -m pip install "git+https://github.com/Cyber-Frodo/discord.py-message-components.git@<branch>"
+> py -m pip install -U "git+https://github.com/Cyber-Frodo/discord.py-message-components.git@developer-new-features"
 > ```
 >
-> On a Raspberry Pi, install into the venv of the bot that needs it — not
-> globally. Otherwise two bots end up on different versions and nobody
-> notices.
+> On the Pi, both bots (ELYX and the CoC bot) run as root on the **global**
+> `/usr/bin/python3.11` — there is no venv. One install therefore always
+> changes **both** bots. Measured 2026-12-05.
 
 ## Known pitfalls
 
 | Issue | Where |
 | --- | --- |
 | `Seperator` is misspelled (missing an `a`) | [components-v2.md](components-v2.md) |
-| `soundboard.py` pulls in **pydub**, a hard dependency the rest of the library does not need | [soundboard.md](soundboard.md) |
-| Voice has required `davey` since 2026-03-02 | [voice-dave.md](voice-dave.md) |
+| A gateway parser that raises stops the whole client (`Client.connect` does not catch e.g. `KeyError`) | [architecture.md](architecture.md#from-the-gateway-to-on_event), [soundboard.md](soundboard.md) |
+| `custom_id` patterns use `re.match` — anchor them with `^…$` | [architecture.md](architecture.md#custom_id-routing--the-reason-this-fork-exists) |
+| Command sync only with `Client(sync_commands=True)` | [architecture.md](architecture.md#startup-from-run-to-on_ready) |
+| Voice needs `davey` — **not installed** on the main PC or the Pi (2026-12-05) | [voice-dave.md](voice-dave.md) |
+| Never start Python inside `discord/` — `types/` shadows the stdlib | `CLAUDE.md` |

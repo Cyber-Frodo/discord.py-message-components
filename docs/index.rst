@@ -110,6 +110,10 @@ voice support with DAVE.
   :maxdepth: 1
 
   Overview <extras/README.md>
+  extras/architecture.md
+  extras/module-map.md
+  extras/events-and-routes.md
+  extras/discord-api-changes.md
   extras/components-v2.md
   extras/soundboard.md
   extras/voice-dave.md
